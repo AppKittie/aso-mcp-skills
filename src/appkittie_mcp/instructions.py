@@ -93,6 +93,8 @@ Use `mediaType='image'` or `mediaType='video'` to keep one creative format on ei
 
 `search_ads` returns a compact view by default (identity, status, key copy, app metrics) to keep responses small. Pass `view='full'` only when you need complete creative payloads with media URLs. Use `get_ad_detail` for a deep dive on one ad.
 
+Use `maxDaysRunning` for new creatives, e.g. `maxDaysRunning=3` for ads launched in the last three days, and `minDaysRunning` for long-running ones, e.g. `minDaysRunning=30`. Both count inclusive UTC days since the ad started and return running ads only.
+
 ## Creators and Organic Content (Influencer Discovery)
 
 Use `list_creators` for TopYappers creator profiles and `list_organic_content` for organic creator videos with hosted media.
