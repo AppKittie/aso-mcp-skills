@@ -187,6 +187,7 @@ All ad list fields plus deeper delivery/transparency fields such as `transparenc
 | `developer` | string | Advertised app developer |
 | `startedAfter` / `startedBefore` | integer | Ad start date Unix timestamp bounds |
 | `endedAfter` / `endedBefore` | integer | Ad end date Unix timestamp bounds |
+| `minDaysRunning` / `maxDaysRunning` | integer | Running ads only, by inclusive UTC days since the ad started (min 1) |
 | `minAppDownloads` / `maxAppDownloads` | integer | Advertised app estimated monthly downloads |
 | `minAppRevenue` / `maxAppRevenue` | integer | Advertised app estimated monthly revenue |
 | `sortBy` | enum | `start_date`, `end_date`, `app_downloads`, `app_revenue`, `app_meta_ads_estimated_spend_{7d,30d,90d}_usd`, `app_meta_ads_estimated_reach_{7d,30d,90d}`, `app_released_timestamp`, `app_updated_timestamp` |
