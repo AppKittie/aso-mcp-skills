@@ -31,6 +31,7 @@ Key filters:
 - `isRemoved` - `true` for apps the store no longer lists, `false` for apps still listed
 - `removedAfter`, `removedBefore` - Unix seconds bounding the removal date
 - `sdks`, `excludedSdks` - SDK names found in the app's scanned build (exact names from the tool's enum)
+- `hasInAppPurchases`, `subscriptionPeriods`, `hasFreeTrial`, `minFreeTrialDays`, `maxFreeTrialDays` - what the app sells: billing periods and free trials
 
 `downloads_growth` and `revenue_growth` rank apps by the percentage change in estimated monthly downloads or revenue over the last 30 days; results carry it as `historical_counts.downloads_growth_30d` / `historical_counts.revenue_growth_30d`. Add `minDownloads` or `minRevenue` to skip small apps whose percentages spike from a near-zero base.
 
@@ -43,6 +44,10 @@ Pass `isRemoved=false` when the user wants live apps only. For "which apps were 
 
 App list/detail responses include `sdk` once AppKittie has scanned the app's build: `sdk.sdks` lists the SDKs found and `sdk.scanned_at_timestamp` is the scan time (Unix seconds). `sdk` is null or missing for apps not scanned yet, so a missing SDK there means unknown, not absent; an empty `sdk.sdks` means the scan found none of the tracked SDKs.
 `sdks` matches apps whose build contains any of the listed SDKs; `excludedSdks` keeps only scanned apps without them. For "apps using Superwall", pass `sdks=["Superwall"]` and sort by `revenue`. Google Play names three SDKs differently, so pass both names to cover both stores: `AppLovin MAX` + `AppLovin`, `Firebase Firestore` + `Cloud Firestore`, `Unity Engine` + `Unity`.
+
+`subscriptionPeriods` matches apps selling a subscription that renews on any of the listed periods: `weekly`, `monthly`, `bimonthly` (every 2 months), `quarterly`, `semiannual` (every 6 months), `annual`. For "apps with a weekly plan and a free trial", pass `subscriptionPeriods=["weekly"]` with `hasFreeTrial=true` and sort by `revenue`. `minFreeTrialDays` / `maxFreeTrialDays` bound the trial length in days (a week is 7, a month 30); with both set, one trial has to fall inside the range.
+Free trials are read from the App Store's own purchase list, so they are known for App Store apps only. `hasFreeTrial=false` returns apps whose list is known and has no trial; Google Play apps and App Store apps not read yet match neither value, and Google Play apps never match `subscriptionPeriods`. Do not report "no free trial" for an app whose `has_free_trial` is null or missing.
+`search_apps` results do not carry the purchases. Call `get_app_detail` for them: `in_app_purchases[]` has `name`, `price`, `duration` (ISO 8601 billing period such as `P7D`, `P1M`, `P1Y`; null for a one-time purchase) and, on App Store apps, `product_id` and `free_trial` (ISO 8601, e.g. `P3D`, `P1W`; null when the purchase has none). The same response has `has_free_trial`, `in_app_purchase_free_trial_days` and `in_app_purchase_period_days`. A Google Play app has one item whose `price` is the listing's price range.
 
 Cost: 1 credit per app returned. Use smaller `limit` values while exploring.
 

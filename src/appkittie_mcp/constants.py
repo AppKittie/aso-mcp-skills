@@ -16,6 +16,7 @@ GROWTH_METRICS = ["reviews"]
 
 CONTENT_RATINGS = ["all", "4+", "9+", "12+", "17+"]
 PRICE_TYPES = ["all", "free", "paid"]
+SUBSCRIPTION_PERIODS = ["weekly", "monthly", "bimonthly", "quarterly", "semiannual", "annual"]
 STORE_SOURCES = ["apple_mobile", "google_mobile"]
 
 AD_SOURCE_OPTIONS = ["all", "meta", "google", "tiktok"]

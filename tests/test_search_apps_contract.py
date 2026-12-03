@@ -17,7 +17,7 @@ sys.modules.setdefault("pyodide", pyodide)
 sys.modules.setdefault("pyodide.ffi", pyodide_ffi)
 
 from appkittie_mcp.api import _clean_params
-from appkittie_mcp.constants import SDK_NAMES
+from appkittie_mcp.constants import SDK_NAMES, SUBSCRIPTION_PERIODS
 from appkittie_mcp.tools.search_apps import SEARCH_APPS_KEYS, TOOL, _pick, handle
 
 
@@ -53,6 +53,10 @@ class SearchAppsContractTests(unittest.TestCase):
             "minInAppPurchaseCount",
             "minInAppPurchasePrice",
             "maxInAppPurchasePrice",
+            "subscriptionPeriods",
+            "hasFreeTrial",
+            "minFreeTrialDays",
+            "maxFreeTrialDays",
             "sdks",
             "excludedSdks",
         }
@@ -151,6 +155,32 @@ class SearchAppsWebFunnelTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(
             _clean_params(api_get.call_args.args[1]), {"organicLanguages": "US,JP"}
         )
+
+    async def test_free_trial_and_billing_period_filters_are_forwarded_including_false(self):
+        properties = TOOL["inputSchema"]["properties"]
+        self.assertEqual(properties["hasFreeTrial"]["type"], "boolean")
+        self.assertEqual(properties["subscriptionPeriods"]["items"]["enum"], SUBSCRIPTION_PERIODS)
+        for args, expected in [
+            (
+                {"subscriptionPeriods": ["weekly", "annual"], "hasFreeTrial": True},
+                {"subscriptionPeriods": "weekly,annual", "hasFreeTrial": "true"},
+            ),
+            # "No free trial" is its own answer, not the absence of a filter.
+            ({"hasFreeTrial": False}, {"hasFreeTrial": "false"}),
+            (
+                {"minFreeTrialDays": 3, "maxFreeTrialDays": 7},
+                {"minFreeTrialDays": 3, "maxFreeTrialDays": 7},
+            ),
+            ({}, {}),
+        ]:
+            with self.subTest(args=args), patch(
+                "appkittie_mcp.tools.search_apps.api_get",
+                new_callable=AsyncMock,
+                return_value=({"data": []}, None),
+            ) as api_get:
+                await handle(args, "test-key")
+                api_get.assert_awaited_once_with("/api/v1/apps", args, "test-key")
+                self.assertEqual(_clean_params(api_get.call_args.args[1]), expected)
 
     async def test_web_funnel_is_forwarded_and_serialized_without_dropping_false(self):
         self.assertEqual(

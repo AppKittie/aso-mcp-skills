@@ -28,6 +28,8 @@ App list/detail responses include `date_removed_timestamp`: Unix seconds when Ap
 
 App list/detail responses include `sdk` once AppKittie has scanned the app's build: `sdk.sdks` lists the SDKs found and `sdk.scanned_at_timestamp` is the scan time (Unix seconds), or null while the app is not scanned. `sdks` (comma-separated SDK names) returns apps whose build contains any of them; `excludedSdks` returns scanned apps without them. Names must match the SDK enum exactly.
 
+`subscriptionPeriods` (comma-separated: `weekly`, `monthly`, `bimonthly`, `quarterly`, `semiannual`, `annual`) returns apps selling a subscription that renews on any of them. `hasFreeTrial=true` returns apps with a free trial on a listed purchase and `hasFreeTrial=false` apps whose App Store purchase list has none; `minFreeTrialDays` / `maxFreeTrialDays` bound the trial length in days. Free trials are known for App Store apps only, so Google Play apps match neither `hasFreeTrial` value.
+
 **Query Parameters:** See [REGISTRY.md](../REGISTRY.md) for the full filter list.
 
 **Response:**
@@ -84,7 +86,8 @@ TikTok's reach fields count impressions, not unique people. Period demographic b
   "data": {
     "title": "Headspace: Meditation & Sleep",
     "description": "...",
-    "in_app_purchases": [{ "name": "Annual", "price": "$69.99" }],
+    "in_app_purchases": [{ "name": "Annual", "price": "$69.99", "duration": "P1Y", "free_trial": "P7D" }],
+    "has_free_trial": true,
     "historical_data": [{ "date": "2026-01-01", "downloads": 15000 }],
     ...
   }
