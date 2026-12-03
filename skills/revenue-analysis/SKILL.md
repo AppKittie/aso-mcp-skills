@@ -43,7 +43,7 @@ AppKittie provides:
 
 ```
 1. get_app_detail on top-revenue apps in the category
-2. Examine in_app_purchases: pricing tiers, subscription durations
+2. Examine in_app_purchases: pricing tiers, subscription durations, free trials (App Store apps)
 3. Identify common pricing patterns
 ```
 

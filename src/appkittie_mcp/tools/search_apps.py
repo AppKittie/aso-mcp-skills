@@ -10,6 +10,7 @@ from ..constants import (
     SORT_BY_OPTIONS,
     SORT_ORDERS,
     STORE_SOURCES,
+    SUBSCRIPTION_PERIODS,
 )
 from ..rpc import tool_result
 
@@ -28,6 +29,8 @@ TOOL = {
         "or isRemoved=true with removedAfter/removedBefore to find apps removed in a date range. "
         "Scanned apps carry sdk: sdk.sdks lists the SDKs found in the app's build "
         "(sdk is null until scanned); filter on them with sdks/excludedSdks. "
+        "Filter on what apps sell with hasInAppPurchases, subscriptionPeriods (weekly, annual, ...), "
+        "hasFreeTrial and minFreeTrialDays/maxFreeTrialDays; free trials are known for App Store apps only. "
         "Costs 1 credit per app returned."
     ),
     "inputSchema": {
@@ -202,6 +205,36 @@ TOOL = {
                 "type": "number",
                 "minimum": 0,
                 "description": "Maximum in-app purchase price in USD",
+            },
+            "subscriptionPeriods": {
+                "type": "array",
+                "items": {"type": "string", "enum": SUBSCRIPTION_PERIODS},
+                "description": (
+                    "Only apps selling a subscription that renews on any of these periods: weekly, monthly, "
+                    "bimonthly (every 2 months), quarterly, semiannual (every 6 months), annual. "
+                    "Google Play apps never match: their listing has a price range and no periods."
+                ),
+            },
+            "hasFreeTrial": {
+                "type": "boolean",
+                "description": (
+                    "Filter by free trial on a listed in-app purchase: true requires one; false requires an "
+                    "App Store purchase list with none. Apps whose trials are unknown, every Google Play app "
+                    "among them, match neither. Omit for no restriction."
+                ),
+            },
+            "minFreeTrialDays": {
+                "type": "number",
+                "minimum": 1,
+                "description": "Minimum free trial length in days (a week is 7, a month 30)",
+            },
+            "maxFreeTrialDays": {
+                "type": "number",
+                "minimum": 1,
+                "description": (
+                    "Maximum free trial length in days. With minFreeTrialDays, one trial has to fall inside "
+                    "the range: 7 and 7 finds one-week trials."
+                ),
             },
             "sdks": {
                 "type": "array",
