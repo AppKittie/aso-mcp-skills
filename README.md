@@ -327,6 +327,7 @@ App-scoped routes accept any identifier form — `app_slug`/`appSlug`, `appId`, 
 | Time | `releasedAfter`, `updatedAfter` (Unix seconds) |
 | Removed apps | `isRemoved` (`true` \| `false`), `removedAfter`, `removedBefore` (Unix seconds) |
 | SDKs | `sdks`, `excludedSdks` (exact SDK names, e.g. `Superwall`, `RevenueCat`) |
+| In-app purchases | `hasInAppPurchases`, `minInAppPurchaseCount`, `minInAppPurchasePrice` / `maxInAppPurchasePrice`, `subscriptionPeriods` (`weekly`, `monthly`, `bimonthly`, `quarterly`, `semiannual`, `annual`), `hasFreeTrial`, `minFreeTrialDays` / `maxFreeTrialDays` |
 | Order | `sortBy` (`growth`, `downloads_growth`, `revenue_growth`, `rating`, `reviews`, `updated`, `released`, `app_updated`, `downloads`, `revenue`, `trending`, `newest`), `sortOrder` (`asc` \| `desc`) |
 
 `hasTikTokAds=true` requires `tiktok_ads_total_count > 0`; `false` includes zero, missing, or null counts. App list/detail responses include optional `tiktok_ads_total_count` when available. Fetch creatives separately with `search_ads(adSource="tiktok", appSlug=...)`; counts can differ from indexed creatives.
@@ -334,6 +335,8 @@ App-scoped routes accept any identifier form — `app_slug`/`appSlug`, `appId`, 
 App list/detail responses include `date_removed_timestamp`: Unix seconds when the store stopped listing the app in every country AppKittie tracks, or null while it is listed. Removed apps still appear in results, so check this field before treating an app as live. Pass `isRemoved=false` to leave them out, or `isRemoved=true` with `removedAfter` / `removedBefore` to list apps removed in a date range.
 
 App list/detail responses include `sdk` once AppKittie has scanned the app's build: `sdk.sdks` lists the SDKs found and `sdk.scanned_at_timestamp` is the scan time (Unix seconds). It is null for apps not scanned yet. `sdks` matches apps whose build contains any of the listed SDKs; `excludedSdks` keeps only scanned apps without them. The accepted names are the `SDK_NAMES` enum in [`constants.py`](src/appkittie_mcp/constants.py).
+
+`subscriptionPeriods` matches apps selling a subscription that renews on any of the listed periods. `hasFreeTrial=true` requires a free trial on a listed purchase and `hasFreeTrial=false` an App Store purchase list with none; `minFreeTrialDays` / `maxFreeTrialDays` bound the trial length in days. Free trials are known for App Store apps only, so Google Play apps match neither `hasFreeTrial` value. App detail responses carry each purchase's `duration` and `free_trial` (ISO 8601, e.g. `P1Y`, `P3D`) plus `has_free_trial`, `in_app_purchase_free_trial_days` and `in_app_purchase_period_days`.
 
 `adsSource` accepts `meta` (Apple apps with Meta creatives), `tiktok` (either store with a positive TikTok count), or `all` (either group). Omit it to include apps without ads. Other filters are AND-combined.
 

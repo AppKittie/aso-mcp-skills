@@ -88,6 +88,8 @@ App list/detail responses also include optional nullable `tiktok_ads_total_count
 
 `sdk` (object | null) holds the SDK scan of the app's build: `sdks` (SDK names) and `scanned_at_timestamp` (Unix seconds). It is null or missing until the app has been scanned, so a missing SDK means unknown, not absent. An empty `sdks` list means the scan found none of the tracked SDKs. Filter on it with `sdks` and `excludedSdks`.
 
+`in_app_purchases` (from `get_app_detail`) lists what the store shows for the app. Each item has `iap_id`, `name`, `price` and `duration` (ISO 8601 billing period such as `P7D`, `P1M`, `P1Y`; null for a one-time purchase). Items read from the App Store's own list also have `product_id` and `free_trial` (ISO 8601, e.g. `P3D`; null when there is none). A Google Play app has a single item whose `price` is the listing's price range. Three fields summarise the list: `in_app_purchase_period_days` (billing periods in days), `in_app_purchase_free_trial_days` (trial lengths in days) and `has_free_trial` (boolean, or null when unknown: only App Store lists say). Filter on them with `subscriptionPeriods`, `minFreeTrialDays` / `maxFreeTrialDays` and `hasFreeTrial`.
+
 `get_app_detail` also returns optional nullable `meta_ads_transparency` and `tiktok_ads_transparency`. Both contain `countries`, `countries_by_code`, and `summary`, with lifetime reach/spend and demographic breakdowns. `summary.periods` and each country's optional `periods` contain `last_7d`, `last_30d`, and `last_90d` estimates (`reach`, `spend_usd`, and demographic breakdowns). TikTok's `reach` fields count impressions. Missing fields mean unavailable data, not zero spend. Transparency objects are not included in `search_apps` results.
 
 Ad creatives are fetched separately with `search_ads` and `get_ad_detail`.
@@ -166,6 +168,12 @@ All ad list fields plus deeper delivery/transparency fields such as `transparenc
 | `removedAfter` / `removedBefore` | integer | Removal date range (Unix seconds). Matches removed apps only. |
 | `sdks` | string[] | Apps whose scanned build contains any of these SDKs (`SDK_NAMES` enum, up to 50). Unscanned apps never match. |
 | `excludedSdks` | string[] | Scanned apps whose build contains none of these SDKs (`SDK_NAMES` enum, up to 50). |
+| `hasInAppPurchases` | boolean | Has listed in-app purchases |
+| `minInAppPurchaseCount` | integer | Minimum number of listed in-app purchases (1–5) |
+| `minInAppPurchasePrice` / `maxInAppPurchasePrice` | number | In-app purchase price range (USD) |
+| `subscriptionPeriods` | string[] | Apps selling a subscription that renews on any of these periods: weekly, monthly, bimonthly, quarterly, semiannual, annual. Google Play apps never match. |
+| `hasFreeTrial` | boolean | True: a listed purchase starts with a free trial. False: the App Store purchase list has none. Apps with unknown trials (all of Google Play) match neither. |
+| `minFreeTrialDays` / `maxFreeTrialDays` | number | Free trial length in days (week = 7, month = 30). With both set, one trial has to fall inside the range. |
 | `limit` | integer | Results per page (1–100) |
 | `cursor` | integer | Pagination offset |
 
