@@ -260,6 +260,8 @@ Creator profiles for one app or across a category.
 
 Organic creator videos with hosted media for one app or across a category. Supports the same scope parameters plus `platform`, `count`, and `cursor`.
 
+Filters: `createdAfter` / `createdBefore` (post date, Unix seconds), `hasCarousel` (`true` for slideshows, `false` for single videos), `minComments` / `minShares` / `minSaves` with `max` forms, `appSource` (`apple_mobile` | `google_mobile`), and `appReleasedAfter` (Unix seconds). A post matches a comment, share or save range only where its platform reports the count.
+
 ### GET /keywords/difficulty
 
 Single keyword analysis.

@@ -94,12 +94,40 @@ ORGANIC_FILTER_PROPERTIES = {
         "type": "number",
         "description": "Maximum content creation Unix timestamp.",
     },
+    "hasCarousel": {
+        "type": "boolean",
+        "description": "Post format: true returns only slideshows (image carousels); false returns only single videos. Omit for both.",
+    },
     "minFollowers": {"type": "number", "description": "Minimum creator followers."},
     "maxFollowers": {"type": "number", "description": "Maximum creator followers."},
     "minViews": {"type": "number", "description": "Minimum content views."},
     "maxViews": {"type": "number", "description": "Maximum content views."},
     "minLikes": {"type": "number", "description": "Minimum content likes."},
     "maxLikes": {"type": "number", "description": "Maximum content likes."},
+    "minComments": {
+        "type": "number",
+        "description": "Minimum content comments. A post matches only where its platform reports the count.",
+    },
+    "maxComments": {"type": "number", "description": "Maximum content comments."},
+    "minShares": {
+        "type": "number",
+        "description": "Minimum content shares. A post matches only where its platform reports the count.",
+    },
+    "maxShares": {"type": "number", "description": "Maximum content shares."},
+    "minSaves": {
+        "type": "number",
+        "description": "Minimum content saves. A post matches only where its platform reports the count.",
+    },
+    "maxSaves": {"type": "number", "description": "Maximum content saves."},
+    "appSource": {
+        "type": "string",
+        "enum": ["apple_mobile", "google_mobile"],
+        "description": "Store of the app the content is about: apple_mobile or google_mobile.",
+    },
+    "appReleasedAfter": {
+        "type": "number",
+        "description": "Only content about apps released after this Unix timestamp.",
+    },
     "minAppDownloads": {
         "type": "number",
         "description": "Minimum estimated monthly app downloads.",
@@ -134,7 +162,8 @@ TOOL = {
     "name": "list_organic_content",
     "description": (
         "Search organic creator content with hosted media globally or by app, "
-        "category, platform, language, creator reach, views, and app "
+        "category, platform, language, post date, format (video or slideshow), "
+        "creator reach, views, engagement, and app store, release date and "
         "performance. Accepts any AppKittie or store app identifier. "
         "Costs 1 credit per organic content item returned."
     ),

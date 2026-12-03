@@ -25,6 +25,7 @@ Key filters:
 - `growthMetric` - currently `reviews` (for `sortBy=growth`)
 - `growthPeriod` - `7d`, `14d`, `30d`, `60d`, `90d` (for `sortBy=growth`)
 - `hasMetaAds`, `hasTikTokAds`, `hasAppleAds`, `hasCreators`, `hasEmails`, `hasWebsite` - marketing/contact signals
+- `organicLanguages` - apps with organic creator videos in a language, as representative country codes like `countries` (`US` for English, `JP` for Japanese)
 - `hasMetaAdSpend` - estimated Meta Ads spend over the last 30 days (`meta_ads_estimated_spend_30d_usd > 0`)
 - `isRemoved` - `true` for apps the store no longer lists, `false` for apps still listed
 - `removedAfter`, `removedBefore` - Unix seconds bounding the removal date
@@ -106,6 +107,8 @@ Scope results one of two ways:
 Creator filters: `platform` (tiktok/instagram/youtube), `country`, `minFollowers`/`maxFollowers`, and `sortBy='followers'`.
 
 To confirm a creator actually posted about an app (rather than being a loose name association), cross-reference their handle against `list_organic_content` for that app.
+
+Organic content filters: `createdAfter` / `createdBefore` for the post date, `hasCarousel` for the format (true for slideshows, false for single videos), `minComments` / `minShares` / `minSaves` (and their `max` forms) for engagement, `appSource` for the app's store, and `appReleasedAfter` for content about recently released apps. Comment, share and save counts only exist where the platform reports them, so a post without the number never matches a range on it.
 
 Both tools support `count` / `limit` and `cursor` pagination.
 

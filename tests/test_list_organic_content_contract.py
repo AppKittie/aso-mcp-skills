@@ -47,6 +47,16 @@ class ListOrganicContentContractTests(unittest.IsolatedAsyncioTestCase):
             "maxFollowers",
             "minViews",
             "maxViews",
+            "createdAfter",
+            "hasCarousel",
+            "minComments",
+            "maxComments",
+            "minShares",
+            "maxShares",
+            "minSaves",
+            "maxSaves",
+            "appSource",
+            "appReleasedAfter",
             "minAppDownloads",
             "maxAppDownloads",
             "minAppRevenue",
@@ -63,13 +73,6 @@ class ListOrganicContentContractTests(unittest.IsolatedAsyncioTestCase):
                 "minCarouselCount",
                 "maxCarouselCount",
                 "hasVideo",
-                "hasCarousel",
-                "minComments",
-                "maxComments",
-                "minShares",
-                "maxShares",
-                "minSaves",
-                "maxSaves",
                 "minEngagement",
                 "maxEngagement",
             }.isdisjoint(properties)
@@ -107,6 +110,31 @@ class ListOrganicContentContractTests(unittest.IsolatedAsyncioTestCase):
         )
         self.assertFalse(result.get("isError", False))
         self.assertEqual(json.loads(result["content"][0]["text"]), response)
+
+    async def test_format_engagement_and_app_filters_are_forwarded(self):
+        properties = TOOL["inputSchema"]["properties"]
+        self.assertEqual(properties["hasCarousel"]["type"], "boolean")
+        self.assertEqual(
+            properties["appSource"]["enum"], ["apple_mobile", "google_mobile"]
+        )
+        # False must survive: it asks for single videos, not for no filter.
+        args = {
+            "hasCarousel": False,
+            "minComments": 100,
+            "maxShares": 5_000,
+            "minSaves": 10,
+            "appSource": "google_mobile",
+            "appReleasedAfter": 1_790_000_000,
+        }
+
+        with patch.object(
+            app_scoped,
+            "api_get",
+            new=AsyncMock(return_value=({"data": []}, None)),
+        ) as api_get:
+            await handle(args, "test-key")
+
+        api_get.assert_awaited_once_with("/api/v1/organic", args, "test-key")
 
 
 if __name__ == "__main__":
