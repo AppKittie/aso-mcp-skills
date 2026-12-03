@@ -30,7 +30,8 @@ TOOL = {
         "Scanned apps carry sdk: sdk.sdks lists the SDKs found in the app's build "
         "(sdk is null until scanned); filter on them with sdks/excludedSdks. "
         "Filter on what apps sell with hasInAppPurchases, subscriptionPeriods (weekly, annual, ...), "
-        "hasFreeTrial and minFreeTrialDays/maxFreeTrialDays; free trials are known for App Store apps only. "
+        "hasFreeTrial and minFreeTrialDays/maxFreeTrialDays; billing periods and free trials are known for "
+        "App Store apps only. "
         "Costs 1 credit per app returned."
     ),
     "inputSchema": {
@@ -212,7 +213,7 @@ TOOL = {
                 "description": (
                     "Only apps selling a subscription that renews on any of these periods: weekly, monthly, "
                     "bimonthly (every 2 months), quarterly, semiannual (every 6 months), annual. "
-                    "Google Play apps never match: their listing has a price range and no periods."
+                    "Read from the App Store's own purchase list, so Google Play apps never match."
                 ),
             },
             "hasFreeTrial": {
