@@ -156,7 +156,7 @@ The worker on **Cloudflare** forwards requests to AppKittie. **Claude Code** use
 | `search_ads` | Search Meta and TikTok ad creatives; compact view by default, `view='full'` for complete payloads | 1 × rows returned |
 | `get_ad_detail` | Full detail for one ad creative | 1 / call |
 | `list_creators` | Creator discovery for one app or across a category; filter by platform, country, and followers | 1 × rows returned |
-| `list_organic_content` | Search organic creator content globally or filter by app, category, language, reach, views, and app performance | 1 × rows returned |
+| `list_organic_content` | Search organic creator content globally or filter by app, category, language, post date, format, reach, views, engagement, and app performance | 1 × rows returned |
 | `get_keyword_difficulty` | One keyword: popularity, difficulty, traffic, top apps (`topAppsLimit`, default 10) | 10 / call |
 | `batch_keyword_difficulty` | Up to 10 keywords, ranked by opportunity | 10 × keyword |
 | `get_app_reviews` | Real-time store reviews for one app | 1 × rows returned |
@@ -323,6 +323,7 @@ App-scoped routes accept any identifier form — `app_slug`/`appSlug`, `appId`, 
 | Price | `priceType` (`all` \| `free` \| `paid`), `minPrice`, `maxPrice` |
 | Growth sort | Review growth: `sortBy=growth`, `growthMetric=reviews`, `growthPeriod` (`7d`, `14d`, `30d`, `60d`, `90d`). Downloads/revenue growth over 30 days: `sortBy=downloads_growth` / `sortBy=revenue_growth`. Growth direction/range filters are temporarily unavailable |
 | Signals | `hasMetaAds`, `hasTikTokAds`, `hasAppleAds`, `hasCreators`, `hasEmails`, `hasWebsite` |
+| Organic | `organicSources` (`tiktok`, `instagram`, `youtube`), `organicLanguages` (representative country codes, e.g. `US`, `JP`) |
 | Content | `contentRating`, `languages`, `developer` |
 | Time | `releasedAfter`, `updatedAfter` (Unix seconds) |
 | Removed apps | `isRemoved` (`true` \| `false`), `removedAfter`, `removedBefore` (Unix seconds) |
@@ -360,7 +361,13 @@ Full parameter matrix: [tools/REGISTRY.md](tools/REGISTRY.md).
 | Creator | `platform` (`tiktok` \| `instagram` \| `youtube`), `country`, `minFollowers` / `maxFollowers` |
 | Order | `sortBy` (`relevance` \| `followers`), `sortOrder` (`asc` \| `desc`) |
 
-`GET /api/v1/organic` supports the same scope parameters plus `platform`.
+`GET /api/v1/organic` supports the same scope parameters plus `platform`, and these filters:
+
+| Group | Parameters |
+|-------|------------|
+| Post | `createdAfter` / `createdBefore` (Unix seconds), `hasCarousel` (`true` slideshows, `false` single videos), `contentLanguages` |
+| Reach and engagement | `minFollowers`, `minViews`, `minLikes`, `minComments`, `minShares`, `minSaves`, each with a `max` form |
+| App | `appSource` (`apple_mobile` \| `google_mobile`), `appReleasedAfter` (Unix seconds), `minAppDownloads` / `minAppRevenue` with `max` forms |
 
 ### cURL samples
 

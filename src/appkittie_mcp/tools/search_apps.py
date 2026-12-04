@@ -170,6 +170,11 @@ TOOL = {
                 },
                 "description": "Only apps with organic content on the selected platforms",
             },
+            "organicLanguages": {
+                "type": "array",
+                "items": {"type": "string"},
+                "description": "Only apps with organic creator videos in these languages, given as representative country codes like `countries` (US for English, JP for Japanese).",
+            },
             "hasMetaAds": {"type": "boolean", "description": "Only apps running Meta ads"},
             "hasTikTokAds": {
                 "type": "boolean",

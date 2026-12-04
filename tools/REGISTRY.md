@@ -157,6 +157,7 @@ All ad list fields plus deeper delivery/transparency fields such as `transparenc
 | `developer` | string | Developer name |
 | `hasWebsite` | boolean | Has developer website |
 | `hasCreators` | boolean | Has creator partnerships |
+| `organicLanguages` | string[] | Apps with organic creator videos in these languages, as representative country codes like `countries` (`US`, `JP`) |
 | `hasMetaAds` | boolean | Running Meta ads |
 | `hasTikTokAds` | boolean | True: `tiktok_ads_total_count > 0` in either store. False: zero, missing, or null. Omit for no restriction. |
 | `adsSource` | enum | `meta`: Apple apps with Meta creatives; `tiktok`: either store with a positive count; `all`: either group. Omit to include apps without ads. Other filters are AND-combined. |
@@ -210,6 +211,8 @@ All ad list fields plus deeper delivery/transparency fields such as `transparenc
 | `cursor` | integer | Pagination offset |
 
 `list_organic_content` can search globally or by app/category. It supports
-full-text search, content platform and language include/exclude lists, creator
-handle and follower filters, content view ranges, app
+full-text search, content platform and language include/exclude lists, post
+date (`createdAfter` / `createdBefore`) and format (`hasCarousel`), creator
+handle and follower filters, content view, like, comment, share and save
+ranges, the app's store (`appSource`), release date (`appReleasedAfter`) and
 downloads/revenue ranges, and organic metric sorting.

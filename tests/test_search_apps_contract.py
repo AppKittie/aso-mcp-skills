@@ -42,6 +42,7 @@ class SearchAppsContractTests(unittest.TestCase):
             "hasIpadSupport",
             "hasWebFunnel",
             "organicSources",
+            "organicLanguages",
             "hasTikTokAds",
             "adsSource",
             "hasMetaAdSpend",
@@ -134,6 +135,19 @@ class SearchAppsWebFunnelTests(unittest.IsolatedAsyncioTestCase):
                 await handle(args, "test-key")
                 api_get.assert_awaited_once_with("/api/v1/apps", args, "test-key")
                 self.assertEqual(_clean_params(api_get.call_args.args[1]), expected)
+
+    async def test_organic_languages_are_forwarded_as_comma_joined_countries(self):
+        args = {"organicLanguages": ["US", "JP"]}
+        with patch(
+            "appkittie_mcp.tools.search_apps.api_get",
+            new_callable=AsyncMock,
+            return_value=({"data": []}, None),
+        ) as api_get:
+            await handle(args, "test-key")
+        api_get.assert_awaited_once_with("/api/v1/apps", args, "test-key")
+        self.assertEqual(
+            _clean_params(api_get.call_args.args[1]), {"organicLanguages": "US,JP"}
+        )
 
     async def test_web_funnel_is_forwarded_and_serialized_without_dropping_false(self):
         self.assertEqual(
