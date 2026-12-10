@@ -171,6 +171,24 @@ class SearchAppsWebFunnelTests(unittest.IsolatedAsyncioTestCase):
                 {"minFreeTrialDays": 3, "maxFreeTrialDays": 7},
                 {"minFreeTrialDays": 3, "maxFreeTrialDays": 7},
             ),
+            (
+                {
+                    "subscriptionPeriods": ["weekly", "annual"],
+                    "hasFreeTrial": True,
+                    "minFreeTrialDays": 3,
+                    "maxFreeTrialDays": 7,
+                    "hasMetaAds": True,
+                    "organicLanguages": ["US", "JP"],
+                },
+                {
+                    "subscriptionPeriods": "weekly,annual",
+                    "hasFreeTrial": "true",
+                    "minFreeTrialDays": 3,
+                    "maxFreeTrialDays": 7,
+                    "hasMetaAds": "true",
+                    "organicLanguages": "US,JP",
+                },
+            ),
             ({}, {}),
         ]:
             with self.subTest(args=args), patch(
