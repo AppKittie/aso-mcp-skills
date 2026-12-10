@@ -90,6 +90,18 @@ class ToolSchemaCompatibilityTests(unittest.IsolatedAsyncioTestCase):
         )
         self.assertEqual(json.loads(result["content"][0]["text"]), response)
 
+    async def test_days_running_filters_reach_api(self):
+        properties = search_ads.TOOL["inputSchema"]["properties"]
+        for key in ("minDaysRunning", "maxDaysRunning"):
+            self.assertEqual(properties[key]["type"], "integer")
+            self.assertEqual(properties[key]["minimum"], 1)
+        args = {"minDaysRunning": 1, "maxDaysRunning": 3}
+        with patch.object(
+            search_ads, "api_get", new=AsyncMock(return_value=({"data": []}, None))
+        ) as api:
+            await search_ads.handle(args, "test-key")
+        api.assert_awaited_once_with("/api/v1/ads", {**args, "view": "compact"}, "test-key")
+
     async def test_tiktok_ads_filter_reaches_api_and_preserves_response(self):
         self.assertIn("tiktok", search_ads.TOOL["inputSchema"]["properties"]["adSource"]["enum"])
         response = {"data": [{"ad_doc_id": "tiktok_ad_123", "ad_source": "tiktok"}]}

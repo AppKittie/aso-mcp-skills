@@ -88,6 +88,8 @@ App list/detail responses also include optional nullable `tiktok_ads_total_count
 
 `sdk` (object | null) holds the SDK scan of the app's build: `sdks` (SDK names) and `scanned_at_timestamp` (Unix seconds). It is null or missing until the app has been scanned, so a missing SDK means unknown, not absent. An empty `sdks` list means the scan found none of the tracked SDKs. Filter on it with `sdks` and `excludedSdks`.
 
+`in_app_purchases` (from `get_app_detail`) lists what the store shows for the app. Each item has `iap_id`, `name`, `price` and `duration` (ISO 8601 billing period such as `P7D`, `P1M`, `P1Y`; null for a one-time purchase). Items read from the App Store's own list also have `product_id` and `free_trial` (ISO 8601, e.g. `P3D`; null when there is none). A Google Play app has a single item whose `price` is the listing's price range. Three fields summarise an App Store list: `in_app_purchase_period_days` (billing periods in days), `in_app_purchase_free_trial_days` (trial lengths in days, empty when there is none) and `has_free_trial` (boolean). All three are null or missing when the app's App Store list has not been read, as on every Google Play app. Filter on them with `subscriptionPeriods`, `minFreeTrialDays` / `maxFreeTrialDays` and `hasFreeTrial`.
+
 `get_app_detail` also returns optional nullable `meta_ads_transparency` and `tiktok_ads_transparency`. Both contain `countries`, `countries_by_code`, and `summary`, with lifetime reach/spend and demographic breakdowns. `summary.periods` and each country's optional `periods` contain `last_7d`, `last_30d`, and `last_90d` estimates (`reach`, `spend_usd`, and demographic breakdowns). TikTok's `reach` fields count impressions. Missing fields mean unavailable data, not zero spend. Transparency objects are not included in `search_apps` results.
 
 Ad creatives are fetched separately with `search_ads` and `get_ad_detail`.
@@ -157,16 +159,23 @@ All ad list fields plus deeper delivery/transparency fields such as `transparenc
 | `developer` | string | Developer name |
 | `hasWebsite` | boolean | Has developer website |
 | `hasCreators` | boolean | Has creator partnerships |
-| `hasMetaAds` | boolean | Running Meta ads |
+| `organicLanguages` | string[] | Apps with organic creator videos in these languages, as representative country codes like `countries` (`US`, `JP`) |
+| `hasMetaAds` | boolean | True: `meta_ads_total_count > 0`. False: zero, missing, or null count. Omit for no restriction. Fetch creatives with `search_ads`. |
 | `hasTikTokAds` | boolean | True: `tiktok_ads_total_count > 0` in either store. False: zero, missing, or null. Omit for no restriction. |
-| `hasGoogleAds` | boolean | True matches a nonempty `google_ads` array in either store. False matches an empty, null, or missing array. |
-| `adsSource` | enum | `meta` selects Apple apps with Meta creatives, `tiktok` matches a positive TikTok ad count, and `google` matches Google creatives. Use `all` for any of these signals. Omit to include apps without ads. |
+| `hasGoogleAds` | boolean | True: `google_ads_total_count > 0` in either store. False: zero, missing, or null count. Omit for no restriction. |
+| `adsSource` | enum | `meta`: Apple apps with `meta_ads_total_count > 0`; `tiktok`: either store with `tiktok_ads_total_count > 0`; `google`: either store with `google_ads_total_count > 0`; `all`: any network. Omit to include apps without ads. Other filters are AND-combined. |
 | `hasAppleAds` | boolean | Running Apple Search Ads |
 | `hasEmails` | boolean | Has contact emails |
 | `isRemoved` | boolean | True: only apps the store no longer lists (`date_removed_timestamp` set). False: only apps still listed. Omit for both. |
 | `removedAfter` / `removedBefore` | integer | Removal date range (Unix seconds). Matches removed apps only. |
 | `sdks` | string[] | Apps whose scanned build contains any of these SDKs (`SDK_NAMES` enum, up to 50). Unscanned apps never match. |
 | `excludedSdks` | string[] | Scanned apps whose build contains none of these SDKs (`SDK_NAMES` enum, up to 50). |
+| `hasInAppPurchases` | boolean | Has listed in-app purchases |
+| `minInAppPurchaseCount` | integer | Minimum number of listed in-app purchases (1–5) |
+| `minInAppPurchasePrice` / `maxInAppPurchasePrice` | number | In-app purchase price range (USD) |
+| `subscriptionPeriods` | string[] | Apps selling a subscription that renews on any of these periods: weekly, monthly, bimonthly, quarterly, semiannual, annual. Google Play apps never match. |
+| `hasFreeTrial` | boolean | True: a listed purchase starts with a free trial. False: the App Store purchase list has none. Apps with unknown trials (all of Google Play) match neither. |
+| `minFreeTrialDays` / `maxFreeTrialDays` | number | Free trial length in days (week = 7, month = 30). With both set, one trial has to fall inside the range. |
 | `limit` | integer | Results per page (1–100) |
 | `cursor` | integer | Pagination offset |
 
@@ -188,6 +197,7 @@ All ad list fields plus deeper delivery/transparency fields such as `transparenc
 | `developer` | string | Advertised app developer |
 | `startedAfter` / `startedBefore` | integer | Ad start date Unix timestamp bounds |
 | `endedAfter` / `endedBefore` | integer | Ad end date Unix timestamp bounds |
+| `minDaysRunning` / `maxDaysRunning` | integer | Running ads only, by inclusive UTC days since the ad started (min 1) |
 | `minAppDownloads` / `maxAppDownloads` | integer | Advertised app estimated monthly downloads |
 | `minAppRevenue` / `maxAppRevenue` | integer | Advertised app estimated monthly revenue |
 | `sortBy` | enum | `start_date`, `end_date`, `app_downloads`, `app_revenue`, `app_meta_ads_estimated_spend_{7d,30d,90d}_usd`, `app_meta_ads_estimated_reach_{7d,30d,90d}`, `app_released_timestamp`, `app_updated_timestamp` |
@@ -210,6 +220,8 @@ All ad list fields plus deeper delivery/transparency fields such as `transparenc
 | `cursor` | integer | Pagination offset |
 
 `list_organic_content` can search globally or by app/category. It supports
-full-text search, content platform and language include/exclude lists, creator
-handle and follower filters, content view ranges, app
+full-text search, content platform and language include/exclude lists, post
+date (`createdAfter` / `createdBefore`) and format (`hasCarousel`), creator
+handle and follower filters, content view, like, comment, share and save
+ranges, the app's store (`appSource`), release date (`appReleasedAfter`) and
 downloads/revenue ranges, and organic metric sorting.

@@ -25,16 +25,19 @@ Key filters:
 - `growthMetric` - currently `reviews` (for `sortBy=growth`)
 - `growthPeriod` - `7d`, `14d`, `30d`, `60d`, `90d` (for `sortBy=growth`)
 - `hasMetaAds`, `hasTikTokAds`, `hasGoogleAds`, `hasAppleAds`, `hasCreators`, `hasEmails`, `hasWebsite` - marketing/contact signals
+- `organicLanguages` - apps with organic creator videos in a language, as representative country codes like `countries` (`US` for English, `JP` for Japanese)
+- `hasMetaAds` - true requires `meta_ads_total_count > 0`; false includes zero, missing, or null counts. Omit for no restriction. Fetch creatives separately with `search_ads(adSource="meta")`; counts can differ from indexed creatives.
 - `hasMetaAdSpend` - estimated Meta Ads spend over the last 30 days (`meta_ads_estimated_spend_30d_usd > 0`)
 - `isRemoved` - `true` for apps the store no longer lists, `false` for apps still listed
 - `removedAfter`, `removedBefore` - Unix seconds bounding the removal date
 - `sdks`, `excludedSdks` - SDK names found in the app's scanned build (exact names from the tool's enum)
+- `hasInAppPurchases`, `subscriptionPeriods`, `hasFreeTrial`, `minFreeTrialDays`, `maxFreeTrialDays` - what the app sells: billing periods and free trials
 
 `downloads_growth` and `revenue_growth` rank apps by the percentage change in estimated monthly downloads or revenue over the last 30 days; results carry it as `historical_counts.downloads_growth_30d` / `historical_counts.revenue_growth_30d`. Add `minDownloads` or `minRevenue` to skip small apps whose percentages spike from a near-zero base.
 
 `hasTikTokAds=true` requires `tiktok_ads_total_count > 0` in either store; false includes zero, missing, or null counts. Omit for no restriction. This is paid ad presence, separate from organic TikTok content.
-`hasGoogleAds=true` finds apps in either store with a nonempty `google_ads` array. False matches empty, null, or missing arrays. Omit it to include both groups.
-`adsSource` selects Apple apps with Meta creatives (`meta`), apps with a positive TikTok ad count (`tiktok`), or apps with Google creatives (`google`). Use `all` for apps with any of these signals. Omit it to include apps without ads. Additional filters narrow the results.
+`hasGoogleAds=true` requires `google_ads_total_count > 0` in either store. False includes zero, missing, or null counts. Omit to leave Google ad presence unrestricted. Fetch creatives separately with `search_ads(adSource="google")`; counts can differ from indexed creatives.
+`adsSource` selects Apple apps with `meta_ads_total_count > 0` (`meta`), apps with `tiktok_ads_total_count > 0` (`tiktok`), or apps with `google_ads_total_count > 0` (`google`). TikTok and Google cover either store. Use `all` to require any of these signals, or omit it to include apps without ads. Other filters are AND-combined.
 App list/detail responses include optional nullable `tiktok_ads_total_count` when available. It is a known ad count, not an active-ad count; fetch indexed creatives separately.
 
 App list/detail responses include `date_removed_timestamp`: Unix seconds when AppKittie first saw the store stop listing the app in every country it tracks. It is null or missing while the app is listed and returns to null if the store lists it again. `search_apps` still returns removed apps with their last known metrics, so check this field before calling an app live, a current competitor, or a market leader.
@@ -42,6 +45,10 @@ Pass `isRemoved=false` when the user wants live apps only. For "which apps were 
 
 App list/detail responses include `sdk` once AppKittie has scanned the app's build: `sdk.sdks` lists the SDKs found and `sdk.scanned_at_timestamp` is the scan time (Unix seconds). `sdk` is null or missing for apps not scanned yet, so a missing SDK there means unknown, not absent; an empty `sdk.sdks` means the scan found none of the tracked SDKs.
 `sdks` matches apps whose build contains any of the listed SDKs; `excludedSdks` keeps only scanned apps without them. For "apps using Superwall", pass `sdks=["Superwall"]` and sort by `revenue`. Google Play names three SDKs differently, so pass both names to cover both stores: `AppLovin MAX` + `AppLovin`, `Firebase Firestore` + `Cloud Firestore`, `Unity Engine` + `Unity`.
+
+`subscriptionPeriods` matches apps selling a subscription that renews on any of the listed periods: `weekly`, `monthly`, `bimonthly` (every 2 months), `quarterly`, `semiannual` (every 6 months), `annual`. For "apps with a weekly plan and a free trial", pass `subscriptionPeriods=["weekly"]` with `hasFreeTrial=true` and sort by `revenue`. `minFreeTrialDays` / `maxFreeTrialDays` bound the trial length in days (a week is 7, a month 30); with both set, one trial has to fall inside the range.
+Free trials and billing periods are read from the App Store's own purchase list, so they are known for App Store apps only. `hasFreeTrial=false` returns apps whose list is known and has no trial; Google Play apps and App Store apps not read yet match neither value and never match `subscriptionPeriods`. Do not report "no free trial" for an app whose `has_free_trial` is null or missing.
+`search_apps` results do not carry the purchases. Call `get_app_detail` for them: `in_app_purchases[]` has `name`, `price`, `duration` (ISO 8601 billing period such as `P7D`, `P1M`, `P1Y`; null for a one-time purchase) and, on App Store apps, `product_id` and `free_trial` (ISO 8601, e.g. `P3D`, `P1W`; null when the purchase has none). The same response has `has_free_trial`, `in_app_purchase_free_trial_days` and `in_app_purchase_period_days`, all three null or missing when the list is unknown. A Google Play app has one item whose `price` is the listing's price range.
 
 Cost: 1 credit per app returned. Use smaller `limit` values while exploring.
 
@@ -94,6 +101,8 @@ For Google video ads, call `search_ads` with `adSource='google'` and `mediaType=
 
 `search_ads` returns a compact view by default (identity, status, key copy, app metrics) to keep responses small. Pass `view='full'` only when you need complete creative payloads with media URLs. Use `get_ad_detail` for a deep dive on one ad.
 
+Use `maxDaysRunning` for new creatives, e.g. `maxDaysRunning=3` for ads launched in the last three days, and `minDaysRunning` for long-running ones, e.g. `minDaysRunning=30`. Both count inclusive UTC days since the ad started and return running ads only.
+
 ## Creators and Organic Content (Influencer Discovery)
 
 Use `list_creators` for TopYappers creator profiles and `list_organic_content` for organic creator videos with hosted media.
@@ -105,6 +114,8 @@ Scope results one of two ways:
 Creator filters: `platform` (tiktok/instagram/youtube), `country`, `minFollowers`/`maxFollowers`, and `sortBy='followers'`.
 
 To confirm a creator actually posted about an app (rather than being a loose name association), cross-reference their handle against `list_organic_content` for that app.
+
+Organic content filters: `createdAfter` / `createdBefore` for the post date, `hasCarousel` for the format (true for slideshows, false for single videos), `minComments` / `minShares` / `minSaves` (and their `max` forms) for engagement, `appSource` for the app's store, and `appReleasedAfter` for content about recently released apps. Comment, share and save counts only exist where the platform reports them, so a post without the number never matches a range on it.
 
 Both tools support `count` / `limit` and `cursor` pagination.
 

@@ -67,6 +67,16 @@ TOOL = {
             "startedBefore": {"type": "integer", "description": "Only ads that started before this Unix timestamp"},
             "endedAfter": {"type": "integer", "description": "Only ads that ended after this Unix timestamp"},
             "endedBefore": {"type": "integer", "description": "Only ads that ended before this Unix timestamp"},
+            "minDaysRunning": {
+                "type": "integer",
+                "minimum": 1,
+                "description": "Only running ads live for at least this many days, e.g. 30 for long-running creatives. Days are inclusive UTC days since the ad started.",
+            },
+            "maxDaysRunning": {
+                "type": "integer",
+                "minimum": 1,
+                "description": "Only running ads live for at most this many days, e.g. 3 for ads launched in the last three days.",
+            },
             "minAppDownloads": {"type": "integer", "description": "Minimum advertised app monthly downloads"},
             "maxAppDownloads": {"type": "integer", "description": "Maximum advertised app monthly downloads"},
             "minAppRevenue": {"type": "integer", "description": "Minimum advertised app monthly revenue"},
@@ -101,7 +111,8 @@ SEARCH_ADS_KEYS = [
     "appSlug", "app_slug", "appId", "appStoreId", "appStoreUrl",
     "countries", "excludedCountries", "surfaces",
     "excludedSurfaces", "developer", "startedAfter", "startedBefore",
-    "endedAfter", "endedBefore", "minAppDownloads", "maxAppDownloads",
+    "endedAfter", "endedBefore", "minDaysRunning", "maxDaysRunning",
+    "minAppDownloads", "maxAppDownloads",
     "minAppRevenue", "maxAppRevenue", "sortBy", "sortOrder", "view",
     "limit", "cursor",
 ]

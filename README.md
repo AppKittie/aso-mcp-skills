@@ -156,7 +156,7 @@ The worker on **Cloudflare** forwards requests to AppKittie. **Claude Code** use
 | `search_ads` | Search Google, Meta, and TikTok creatives by app and media type. Use `view='full'` for media URLs. | 1 × rows returned |
 | `get_ad_detail` | Full detail for one ad creative | 1 / call |
 | `list_creators` | Creator discovery for one app or across a category; filter by platform, country, and followers | 1 × rows returned |
-| `list_organic_content` | Search organic creator content globally or filter by app, category, language, reach, views, and app performance | 1 × rows returned |
+| `list_organic_content` | Search organic creator content globally or filter by app, category, language, post date, format, reach, views, engagement, and app performance | 1 × rows returned |
 | `get_keyword_difficulty` | One keyword: popularity, difficulty, traffic, top apps (`topAppsLimit`, default 10) | 10 / call |
 | `batch_keyword_difficulty` | Up to 10 keywords, ranked by opportunity | 10 × keyword |
 | `get_app_reviews` | Real-time store reviews for one app | 1 × rows returned |
@@ -332,11 +332,15 @@ App-scoped routes accept any identifier form — `app_slug`/`appSlug`, `appId`, 
 | Price | `priceType` (`all` \| `free` \| `paid`), `minPrice`, `maxPrice` |
 | Growth sort | Review growth: `sortBy=growth`, `growthMetric=reviews`, `growthPeriod` (`7d`, `14d`, `30d`, `60d`, `90d`). Downloads/revenue growth over 30 days: `sortBy=downloads_growth` / `sortBy=revenue_growth`. Growth direction/range filters are temporarily unavailable |
 | Signals | `hasMetaAds`, `hasTikTokAds`, `hasGoogleAds`, `hasAppleAds`, `hasCreators`, `hasEmails`, `hasWebsite` |
+| Organic | `organicSources` (`tiktok`, `instagram`, `youtube`), `organicLanguages` (representative country codes, e.g. `US`, `JP`) |
 | Content | `contentRating`, `languages`, `developer` |
 | Time | `releasedAfter`, `updatedAfter` (Unix seconds) |
 | Removed apps | `isRemoved` (`true` \| `false`), `removedAfter`, `removedBefore` (Unix seconds) |
 | SDKs | `sdks`, `excludedSdks` (exact SDK names, e.g. `Superwall`, `RevenueCat`) |
+| In-app purchases | `hasInAppPurchases`, `minInAppPurchaseCount`, `minInAppPurchasePrice` / `maxInAppPurchasePrice`, `subscriptionPeriods` (`weekly`, `monthly`, `bimonthly`, `quarterly`, `semiannual`, `annual`), `hasFreeTrial`, `minFreeTrialDays` / `maxFreeTrialDays` |
 | Order | `sortBy` (`growth`, `downloads_growth`, `revenue_growth`, `rating`, `reviews`, `updated`, `released`, `app_updated`, `downloads`, `revenue`, `trending`, `newest`), `sortOrder` (`asc` \| `desc`) |
+
+`hasMetaAds=true` requires `meta_ads_total_count > 0`; `false` includes zero, missing, or null counts. Omit to leave Meta ad presence unrestricted. Fetch creatives separately with `search_ads(adSource="meta", appSlug=...)`; counts can differ from indexed creatives.
 
 `hasTikTokAds=true` requires `tiktok_ads_total_count > 0`; `false` includes zero, missing, or null counts. App list/detail responses include optional `tiktok_ads_total_count` when available. Fetch creatives separately with `search_ads(adSource="tiktok", appSlug=...)`; counts can differ from indexed creatives.
 
@@ -344,9 +348,11 @@ App list/detail responses include `date_removed_timestamp`: Unix seconds when th
 
 App list/detail responses include `sdk` once AppKittie has scanned the app's build: `sdk.sdks` lists the SDKs found and `sdk.scanned_at_timestamp` is the scan time (Unix seconds). It is null for apps not scanned yet. `sdks` matches apps whose build contains any of the listed SDKs; `excludedSdks` keeps only scanned apps without them. The accepted names are the `SDK_NAMES` enum in [`constants.py`](src/appkittie_mcp/constants.py).
 
-`hasGoogleAds=true` matches a nonempty `google_ads` array in either store. False matches an empty, null, or missing array. Omit it to include both groups.
+`subscriptionPeriods` matches apps selling a subscription that renews on any of the listed periods. `hasFreeTrial=true` requires a free trial on a listed purchase and `hasFreeTrial=false` an App Store purchase list with none; `minFreeTrialDays` / `maxFreeTrialDays` bound the trial length in days. Billing periods and free trials are known for App Store apps only, so Google Play apps match neither `hasFreeTrial` value and never match `subscriptionPeriods`. App detail responses carry each purchase's `duration` and `free_trial` (ISO 8601, e.g. `P1Y`, `P3D`) plus `has_free_trial`, `in_app_purchase_free_trial_days` and `in_app_purchase_period_days`.
 
-`adsSource` accepts `meta` for Apple apps with Meta creatives, `tiktok` for apps with a positive TikTok ad count, or `google` for apps with Google creatives. Use `all` to require any of these signals. Omit it to include apps without ads.
+`hasGoogleAds=true` requires `google_ads_total_count > 0` in either store. False includes zero, missing, or null counts. Omit to leave Google ad presence unrestricted. Fetch creatives separately with `search_ads(adSource="google")`; counts can differ from indexed creatives.
+
+`adsSource` selects Apple apps with `meta_ads_total_count > 0` (`meta`), apps with `tiktok_ads_total_count > 0` (`tiktok`), or apps with `google_ads_total_count > 0` (`google`). TikTok and Google cover either store. Use `all` to require any of these signals, or omit it to include apps without ads. Other filters are AND-combined.
 
 Full parameter matrix: [tools/REGISTRY.md](tools/REGISTRY.md).
 
@@ -357,7 +363,7 @@ Full parameter matrix: [tools/REGISTRY.md](tools/REGISTRY.md).
 | Text | `search`, `textSearchFields` |
 | Creative | `adSource` (`all` \| `meta` \| `tiktok` \| `google`), `mediaType` (`all` \| `image` \| `video`), `status` (`all` \| `active` \| `inactive`) |
 | App | `app_slug`/`appSlug`/`appId`/`appStoreId`/`appStoreUrl` (any identifier form), `categories`, `excludedCategories`, `developer`, app download/revenue min/max |
-| Delivery | `countries`, `excludedCountries`, `surfaces`, `excludedSurfaces`, start/end timestamp bounds |
+| Delivery | `countries`, `excludedCountries`, `surfaces`, `excludedSurfaces`, start/end timestamp bounds, `minDaysRunning`/`maxDaysRunning` (running ads by days since start) |
 | Shape | `view` (`full` \| `compact`) |
 | Order | `sortBy` (`start_date`, `end_date`, `app_downloads`, `app_revenue`, app Meta Ads estimated spend/reach fields for `7d`, `30d`, or `90d`, `app_released_timestamp`, `app_updated_timestamp`), `sortOrder` (`asc` \| `desc`) |
 
@@ -371,7 +377,13 @@ Full parameter matrix: [tools/REGISTRY.md](tools/REGISTRY.md).
 | Creator | `platform` (`tiktok` \| `instagram` \| `youtube`), `country`, `minFollowers` / `maxFollowers` |
 | Order | `sortBy` (`relevance` \| `followers`), `sortOrder` (`asc` \| `desc`) |
 
-`GET /api/v1/organic` supports the same scope parameters plus `platform`.
+`GET /api/v1/organic` supports the same scope parameters plus `platform`, and these filters:
+
+| Group | Parameters |
+|-------|------------|
+| Post | `createdAfter` / `createdBefore` (Unix seconds), `hasCarousel` (`true` slideshows, `false` single videos), `contentLanguages` |
+| Reach and engagement | `minFollowers`, `minViews`, `minLikes`, `minComments`, `minShares`, `minSaves`, each with a `max` form |
+| App | `appSource` (`apple_mobile` \| `google_mobile`), `appReleasedAfter` (Unix seconds), `minAppDownloads` / `minAppRevenue` with `max` forms |
 
 ### cURL samples
 

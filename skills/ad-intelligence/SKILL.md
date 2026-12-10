@@ -45,10 +45,10 @@ Creative data can include:
 
 Use `search_apps` to discover apps with ad presence signals:
 
-- `hasMetaAds: true` — filter `search_apps` to only show apps with Meta ad creatives
+- `hasMetaAds: true` — `meta_ads_total_count > 0`. False includes zero, missing, or null counts. Omit for no restriction. Fetch creatives separately with `search_ads(adSource="meta")`; counts can differ from indexed creatives.
 - `hasTikTokAds: true` — `tiktok_ads_total_count > 0` in either store. False includes zero, missing, or null counts. Omit for no restriction.
-- `hasGoogleAds: true` finds apps in either store with a nonempty `google_ads` array. False matches an empty, null, or missing array.
-- `adsSource: "all"` includes Apple apps with Meta creatives and apps from either store with a TikTok or Google ad signal. Omit the filter to include apps without ads.
+- `hasGoogleAds: true` — `google_ads_total_count > 0` in either store. False includes zero, missing, or null counts. Fetch creatives separately with `search_ads(adSource="google")`.
+- `adsSource: "all"` includes Apple apps with `meta_ads_total_count > 0` and apps from either store with a positive TikTok or Google ad count. Omit to include apps without ads.
 - `hasAppleAds: true` — filter to apps with Apple Search Ads presence signals
 
 `tiktok_ads_total_count` is an optional nullable known count, not an active-ad count or a guarantee of indexed creative availability. Paid TikTok ads are separate from organic TikTok creator content. Do not combine `hasMetaAds: true` with a TikTok-only discovery query.

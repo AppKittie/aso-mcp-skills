@@ -20,15 +20,17 @@ https://appkittie.com/api/v1
 
 ### GET /apps
 
-Search and filter Apple App Store and Google Play apps. Use `hasTikTokAds=true` for a positive TikTok ad count or `hasGoogleAds=true` for a nonempty `google_ads` array. For TikTok, false includes zero, missing, and null counts. For Google, false includes empty, missing, and null arrays.
+Search and filter Apple App Store and Google Play apps. `hasMetaAds=true` requires `meta_ads_total_count > 0`, `hasTikTokAds=true` requires `tiktok_ads_total_count > 0`, and `hasGoogleAds=true` requires `google_ads_total_count > 0`. For each signal, false includes zero, missing, or null counts; omission leaves the network unrestricted. Google and TikTok cover either store. Fetch creatives separately with `GET /ads?appSlug=...&adSource=google`; counts can differ from indexed creatives.
 
-`adsSource=tiktok` and `adsSource=google` select apps with the respective signal in either store. `meta` selects Apple apps with Meta creatives. Use `all` to require any of these signals, or omit the parameter to include apps without ads.
+`adsSource` selects Apple apps with `meta_ads_total_count > 0` (`meta`), apps with `tiktok_ads_total_count > 0` (`tiktok`), or apps with `google_ads_total_count > 0` (`google`). TikTok and Google cover either store. Use `all` to require any of these signals, or omit it to include apps without ads. Other filters are AND-combined.
 
 App list/detail responses include optional nullable `tiktok_ads_total_count` when available. This known ad count is not an active-ad count and can differ from indexed creatives. Fetch TikTok creatives separately using `GET /ads?appSlug=...&adSource=tiktok`.
 
 App list/detail responses include `date_removed_timestamp`: Unix seconds when AppKittie first saw the store stop listing the app in every country it tracks, or null while it is listed. Results still include removed apps, so check this field before treating an app as live. `isRemoved=false` returns only listed apps; `isRemoved=true` returns only removed ones, and `removedAfter` / `removedBefore` (Unix seconds) bound the removal date.
 
 App list/detail responses include `sdk` once AppKittie has scanned the app's build: `sdk.sdks` lists the SDKs found and `sdk.scanned_at_timestamp` is the scan time (Unix seconds), or null while the app is not scanned. `sdks` (comma-separated SDK names) returns apps whose build contains any of them; `excludedSdks` returns scanned apps without them. Names must match the SDK enum exactly.
+
+`subscriptionPeriods` (comma-separated: `weekly`, `monthly`, `bimonthly`, `quarterly`, `semiannual`, `annual`) returns apps selling a subscription that renews on any of them. `hasFreeTrial=true` returns apps with a free trial on a listed purchase and `hasFreeTrial=false` apps whose App Store purchase list has none; `minFreeTrialDays` / `maxFreeTrialDays` bound the trial length in days. Billing periods and free trials are known for App Store apps only, so Google Play apps match neither `hasFreeTrial` value and never match `subscriptionPeriods`.
 
 **Query Parameters:** See [REGISTRY.md](../REGISTRY.md) for the full filter list.
 
@@ -86,7 +88,8 @@ TikTok's reach fields count impressions, not unique people. Period demographic b
   "data": {
     "title": "Headspace: Meditation & Sleep",
     "description": "...",
-    "in_app_purchases": [{ "name": "Annual", "price": "$69.99" }],
+    "in_app_purchases": [{ "name": "Annual", "price": "$69.99", "duration": "P1Y", "free_trial": "P7D" }],
+    "has_free_trial": true,
     "historical_data": [{ "date": "2026-01-01", "downloads": 15000 }],
     ...
   }
@@ -261,6 +264,8 @@ Creator profiles for one app or across a category.
 ### GET /organic
 
 Organic creator videos with hosted media for one app or across a category. Supports the same scope parameters plus `platform`, `count`, and `cursor`.
+
+Filters: `createdAfter` / `createdBefore` (post date, Unix seconds), `hasCarousel` (`true` for slideshows, `false` for single videos), `minComments` / `minShares` / `minSaves` with `max` forms, `appSource` (`apple_mobile` | `google_mobile`), and `appReleasedAfter` (Unix seconds). A post matches a comment, share or save range only where its platform reports the count.
 
 ### GET /keywords/difficulty
 
