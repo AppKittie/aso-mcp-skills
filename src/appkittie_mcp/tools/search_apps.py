@@ -175,7 +175,10 @@ TOOL = {
                 "items": {"type": "string"},
                 "description": "Only apps with organic creator videos in these languages, given as representative country codes like `countries` (US for English, JP for Japanese).",
             },
-            "hasMetaAds": {"type": "boolean", "description": "Only apps running Meta ads"},
+            "hasMetaAds": {
+                "type": "boolean",
+                "description": "Filter Meta ad presence: true requires meta_ads_total_count > 0; false includes zero, missing, or null counts. Omit for no restriction. Fetch creatives separately with search_ads(adSource='meta'); the count can differ from indexed creatives.",
+            },
             "hasTikTokAds": {
                 "type": "boolean",
                 "description": "Filter paid TikTok ad presence in either store: true requires tiktok_ads_total_count > 0; false includes zero, missing, or null counts. Omit for no restriction. Fetch creatives with search_ads(adSource='tiktok'); organicSources is a separate filter.",
@@ -183,7 +186,7 @@ TOOL = {
             "adsSource": {
                 "type": "string",
                 "enum": ["all", "meta", "tiktok"],
-                "description": "App discovery by ads: meta selects Apple apps with Meta creatives; tiktok selects either store with tiktok_ads_total_count > 0; all selects either group. Omit to include apps without ads. Other filters are AND-combined.",
+                "description": "App discovery by ads: meta selects Apple apps with meta_ads_total_count > 0; tiktok selects either store with tiktok_ads_total_count > 0; all selects either group. Omit to include apps without ads. Other filters are AND-combined.",
             },
             "hasMetaAdSpend": {
                 "type": "boolean",

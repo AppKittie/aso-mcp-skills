@@ -70,7 +70,7 @@ Reviews growth sorting is available with `sortBy: "growth"`, `growthMetric: "rev
 
 Discover which apps are investing in user acquisition.
 
-- `hasMetaAds: true` — apps running Facebook/Instagram ads
+- `hasMetaAds: true` — apps with `meta_ads_total_count > 0`. False includes zero, missing, or null counts. Omit for no restriction.
 - `hasAppleAds: true` — apps running Apple Search Ads
 - Combine with `sortBy: "revenue"` to see if ad spend correlates with revenue
 
