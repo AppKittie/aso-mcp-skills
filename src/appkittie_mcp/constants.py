@@ -69,6 +69,14 @@ APP_STORE_COUNTRY_CODES = [
     "DE", "FR", "IT", "ES", "NL", "BE", "AT", "CH", "PT", "LU",
     "SE", "NO", "DK", "FI",
     "JP", "KR", "CN", "TW", "HK", "SG",
+    "IN", "BR", "MX", "RU",
+    "ID", "TH", "MY", "PH", "VN",
+    "AE", "SA", "IL", "TR", "QA", "KW",
+    "PL", "CZ", "HU", "RO", "UA", "GR",
+    "AR", "CL", "CO", "PE",
+    "SK", "HR", "SI", "BG", "EE", "LV", "LT", "MT", "CY", "IS", "BY", "MK",
+    "JO", "LB", "BH", "OM", "KZ", "UZ", "AZ", "AM",
+    "BN", "MO",
 ]
 
 # Every SDK name the build scanners store in an app's sdk.sdks, both stores
