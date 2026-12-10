@@ -2,6 +2,7 @@ import json
 
 from ..api import api_get
 from ..constants import (
+    AD_SOURCE_OPTIONS,
     CONTENT_RATINGS,
     GROWTH_METRICS,
     GROWTH_PERIODS,
@@ -187,10 +188,14 @@ TOOL = {
                 "type": "boolean",
                 "description": "Filter paid TikTok ad presence in either store: true requires tiktok_ads_total_count > 0; false includes zero, missing, or null counts. Omit for no restriction. Fetch creatives with search_ads(adSource='tiktok'); organicSources is a separate filter.",
             },
+            "hasGoogleAds": {
+                "type": "boolean",
+                "description": "Filter Google ad presence in either store: true requires google_ads_total_count > 0; false includes zero, missing, or null counts. Omit for no restriction. Fetch creatives separately with search_ads(adSource='google'); counts can differ from indexed creatives.",
+            },
             "adsSource": {
                 "type": "string",
-                "enum": ["all", "meta", "tiktok"],
-                "description": "App discovery by ads: meta selects Apple apps with meta_ads_total_count > 0; tiktok selects either store with tiktok_ads_total_count > 0; all selects either group. Omit to include apps without ads. Other filters are AND-combined.",
+                "enum": AD_SOURCE_OPTIONS,
+                "description": "Meta selects Apple apps with meta_ads_total_count > 0; TikTok selects either store with tiktok_ads_total_count > 0; Google selects either store with google_ads_total_count > 0. All matches any of these signals. Omit to include apps without ads. Other filters are AND-combined.",
             },
             "hasMetaAdSpend": {
                 "type": "boolean",
