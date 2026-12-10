@@ -20,7 +20,7 @@ https://appkittie.com/api/v1
 
 ### GET /apps
 
-Search and filter Apple App Store and Google Play apps. Use `hasTikTokAds=true` for `tiktok_ads_total_count > 0`; false includes zero, missing, or null counts. `adsSource=tiktok` finds either store with that signal, `meta` finds Apple apps with Meta creatives, and `all` finds either group. Omit `adsSource` to include apps without ads. Other filters are AND-combined.
+Search and filter Apple App Store and Google Play apps. `hasMetaAds=true` requires `meta_ads_total_count > 0`; false includes zero, missing, or null counts. Omit to leave Meta ad presence unrestricted. Fetch creatives separately using `GET /ads?appSlug=...&adSource=meta`; counts can differ from indexed creatives. Use `hasTikTokAds=true` for `tiktok_ads_total_count > 0`; false includes zero, missing, or null counts. `adsSource=tiktok` finds either store with that signal, `meta` finds Apple apps with `meta_ads_total_count > 0`, and `all` finds either group. Omit `adsSource` to include apps without ads. Other filters are AND-combined.
 
 App list/detail responses include optional nullable `tiktok_ads_total_count` when available. This known ad count is not an active-ad count and can differ from indexed creatives. Fetch TikTok creatives separately using `GET /ads?appSlug=...&adSource=tiktok`.
 

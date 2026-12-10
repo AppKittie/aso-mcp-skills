@@ -79,8 +79,11 @@ class SearchAppsContractTests(unittest.TestCase):
 
 
 class SearchAppsWebFunnelTests(unittest.IsolatedAsyncioTestCase):
-    async def test_tiktok_filters_are_forwarded_including_false(self):
+    async def test_ad_network_filters_are_forwarded_including_false(self):
         for args, expected in [
+            ({"hasMetaAds": True}, {"hasMetaAds": "true"}),
+            ({"hasMetaAds": False}, {"hasMetaAds": "false"}),
+            ({"adsSource": "meta"}, {"adsSource": "meta"}),
             ({"hasTikTokAds": True, "source": "google_mobile"}, {"hasTikTokAds": "true", "source": "google_mobile"}),
             ({"hasTikTokAds": False}, {"hasTikTokAds": "false"}),
             ({"adsSource": "tiktok"}, {"adsSource": "tiktok"}),

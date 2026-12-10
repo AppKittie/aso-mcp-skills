@@ -158,9 +158,9 @@ All ad list fields plus deeper delivery/transparency fields such as `transparenc
 | `hasWebsite` | boolean | Has developer website |
 | `hasCreators` | boolean | Has creator partnerships |
 | `organicLanguages` | string[] | Apps with organic creator videos in these languages, as representative country codes like `countries` (`US`, `JP`) |
-| `hasMetaAds` | boolean | Running Meta ads |
+| `hasMetaAds` | boolean | True: `meta_ads_total_count > 0`. False: zero, missing, or null count. Omit for no restriction. Fetch creatives with `search_ads`. |
 | `hasTikTokAds` | boolean | True: `tiktok_ads_total_count > 0` in either store. False: zero, missing, or null. Omit for no restriction. |
-| `adsSource` | enum | `meta`: Apple apps with Meta creatives; `tiktok`: either store with a positive count; `all`: either group. Omit to include apps without ads. Other filters are AND-combined. |
+| `adsSource` | enum | `meta`: Apple apps with `meta_ads_total_count > 0`; `tiktok`: either store with a positive count; `all`: either group. Omit to include apps without ads. Other filters are AND-combined. |
 | `hasAppleAds` | boolean | Running Apple Search Ads |
 | `hasEmails` | boolean | Has contact emails |
 | `isRemoved` | boolean | True: only apps the store no longer lists (`date_removed_timestamp` set). False: only apps still listed. Omit for both. |
