@@ -1,8 +1,9 @@
 # AppKittie ChatGPT plugin
 
-The plugin combines AppKittie research tools with a focused research skill.
-Its worker stays on Cloudflare. The upload ZIP contains connection settings,
-listing metadata, the skill, and the existing AppKittie icon.
+The plugin combines AppKittie research tools with two skills for setup and
+mobile app research. The MCP server runs on Cloudflare. The upload ZIP
+contains public connection settings, listing metadata, the skills and the
+AppKittie icon.
 
 ## Build and verify
 
@@ -13,14 +14,17 @@ npm run plugin:build
 npm test
 ```
 
-The build writes `dist/appkittie-chatgpt-0.1.0.zip` and a SHA-256 checksum.
+The build writes `dist/appkittie-chatgpt-<version>.zip` and a SHA-256 checksum.
 It uses an explicit file allowlist, fixed ZIP timestamps, and no source code,
 environment files, credentials, or local marketplace configuration.
 
-Edit `appkittie/plugin.json`, `appkittie/mcp.json`, and the skill as source.
-The build regenerates `.codex-plugin/plugin.json` and `.mcp.json` compatibility
-files. The portable manifest carries the review scenarios and listing metadata.
-Never put client secrets or API keys in either MCP configuration.
+Edit `appkittie/plugin.json`, `appkittie/mcp.json` and the skills as source.
+The build generates the [OpenAI directory's Codex format](https://developers.openai.com/plugins/deploy/submission#codex-format)
+for the shared ChatGPT and Codex directory. The archive has a single manifest
+at `.codex-plugin/plugin.json` and a server definition at `.mcp.json`.
+Keep the OpenAI OAuth extension on the server entry. The root interface holds
+the public listing, while the OpenAI extension holds onboarding, review cases
+and release notes. Do not zip the source folder by hand.
 
 In the frontend repository, run:
 
@@ -97,18 +101,25 @@ connections. Supported-country discovery remains public. Claude and ChatGPT toke
    `appkittie/plugin.json`. Verify a protected tool requires reconnection after
    revoking the connection in AppKittie settings.
 
-Deployment is a two-service change. Deploying the ZIP alone does not install
-the frontend OAuth routes or update the Cloudflare worker. The package is built
-locally; production deployment and a live ChatGPT sign-in test are still needed.
+Building the ZIP does not deploy the frontend or Cloudflare Worker. For a
+listing-only update, check the existing deployments and authentication before
+releasing.
 
 ## Upload and review
 
-Upload the ZIP through the OpenAI Platform Plugins dashboard under the verified
-AppKittie publishing identity. The MCP server is declared in the initial ZIP.
-Complete the connection and domain verification steps shown in the portal.
+Open [OpenAI Platform → Plugins](https://platform.openai.com/plugins) under
+the organization and project that own the integration. Select **Upload new or
+existing plugin**, choose the verified publishing identity and upload the ZIP.
+The package already includes a remote MCP. Select **MCPs → appkittie → Connect**.
+Check that the server uses mixed public and OAuth access with the provided
+client ID. The authorization endpoint is
+`https://www.appkittie.com/api/mcp/oauth/authorize`, and the token endpoint is
+`https://www.appkittie.com/api/mcp/oauth/token`. Leave the client secret empty.
 
-For domain verification, set the worker's `OPENAI_APPS_CHALLENGE` variable to the
-exact challenge token shown by the portal. The worker serves it as plain text at
+For domain verification select `mcp.appkittie.com` as the challenge host. Set
+the production `aso-mcp-skills` Worker's `OPENAI_APPS_CHALLENGE` text variable
+to the exact challenge token shown by the portal. Deploy the variable change,
+then verify the Worker serves the value as plain text at
 `https://mcp.appkittie.com/.well-known/openai-apps-challenge`. This is a public
 verification value, not a credential. No token is included in the source package.
 
@@ -116,14 +127,16 @@ Before submitting for public review:
 
 - Confirm the listing's privacy and terms URLs are accessible and accurately
   describe the integration's data handling.
-- Provide a dedicated reviewer account with an eligible team, API credits, and
-  representative data. Arrange a reviewer login that meets the portal's current
-  requirements; the application's Google/email sign-in may need a supported
-  reviewer-access arrangement. Keep credentials outside the ZIP.
-- Run and record the supplied review scenarios against the deployed service.
-  Record a video demonstration and add its accessible URL as
-  `extensions.com.openai.review.demo_recording_url` in `appkittie/plugin.json`,
-  then rebuild. The sample scenarios are prepared, not recorded live results.
+- In **Metadata & Skills → Review information → Review details**, enter the
+  dedicated test login, password, sign-in URL and sample team instructions.
+  Verify the login works in a clean browser without magic links, codes or MFA.
+  Use a team with API access, credits and sample favorites. Keep credentials,
+  private instructions and customer information out of the package and GitHub.
+- Run all five positive and three negative scenarios from the manifest.
+  Record a walkthrough that excludes credentials, sign-in links and sensitive
+  data. Enter its reviewer-accessible URL in the portal. For a ZIP-managed
+  field, set `extensions.com.openai.review.demo_recording_url` in a private
+  build and re-upload. The packaged scenarios describe expected behavior.
 - Resolve the portal's metadata, authentication, skill, and tool findings; submit
   for review. Publish only after approval.
 
