@@ -230,7 +230,8 @@ async def on_fetch(request, env):
             return oauth.auth_challenge(resource_path, invalid=True, tool_id=tool_id)
         try:
             api_key = await oauth.research_credential(api_key, resource_path, env)
-        except Exception:
+        except Exception as error:
+            oauth.log_exchange_failure(resource_path, error)
             return json_response({"error": "Authorization service unavailable"}, status=503)
         if not api_key:
             return oauth.auth_challenge(resource_path, invalid=True, tool_id=tool_id)

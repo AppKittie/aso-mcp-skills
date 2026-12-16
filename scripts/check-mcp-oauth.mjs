@@ -34,6 +34,12 @@ async function request(url, status, body, headers = {}) {
     signal: AbortSignal.timeout(10_000),
   });
   const path = new URL(url).pathname;
+  if (response.status === 503 && url === resource && headers.Authorization) {
+    throw new Error(
+      path + " returned HTTP 503 during the Worker token exchange. " +
+        "Check Cloudflare Observability for mcp_oauth_exchange_failed and verify the shared secret on both services.",
+    );
+  }
   check(
     response.status === status,
     path + " returned HTTP " + response.status + ", expected " + status,
