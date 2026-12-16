@@ -3,10 +3,12 @@
 
 import argparse
 import hashlib
+import io
 import json
 from pathlib import Path
 import re
 import struct
+import tempfile
 import unicodedata
 from urllib.parse import urlsplit
 import zipfile
@@ -22,9 +24,29 @@ FILES = (".codex-plugin/plugin.json", ".mcp.json", *ASSETS)
 
 
 def manifests():
-    manifest = json.loads((PLUGIN / "plugin.json").read_text())
-    mcp = json.loads((PLUGIN / "mcp.json").read_text())
+    manifest = json.loads((PLUGIN / "plugin.json").read_text(encoding="utf-8"))
+    mcp = json.loads((PLUGIN / "mcp.json").read_text(encoding="utf-8"))
     return manifest, mcp
+
+
+def version_parts(version):
+    if not isinstance(version, str) or len(version) > 64 or not re.fullmatch(
+        r"(?:0|[1-9][0-9]*)(?:\.(?:0|[1-9][0-9]*)){2}", version
+    ):
+        raise ValueError("Use a three-part version such as 0.1.2")
+    return tuple(map(int, version.split(".")))
+
+
+def new_version(current, requested):
+    major, minor, patch = version_parts(current)
+    target = {
+        "patch": f"{major}.{minor}.{patch + 1}",
+        "minor": f"{major}.{minor + 1}.0",
+        "major": f"{major + 1}.0.0",
+    }.get(requested, requested)
+    if version_parts(target) <= (major, minor, patch):
+        raise ValueError(f"Choose a version newer than {current}")
+    return target
 
 
 def compatibility(manifest, mcp):
@@ -107,8 +129,9 @@ def check_public_content(value):
 def validate(manifest, mcp):
     check_public_content(manifest)
     check_public_content(mcp)
-    if manifest["name"] != PLUGIN.name or not re.fullmatch(r"\d+\.\d+\.\d+", manifest["version"]):
-        raise ValueError("Invalid plugin identity/version")
+    version_parts(manifest["version"])
+    if manifest["name"] != PLUGIN.name:
+        raise ValueError("Invalid plugin identity")
     servers = mcp["mcpServers"]
     if set(servers) != {"appkittie"}:
         raise ValueError("Expected exactly the AppKittie MCP server")
@@ -128,12 +151,16 @@ def validate(manifest, mcp):
     for field in ("composerIcon", "logo"):
         if metadata["interface"][field] != "./assets/icon.png":
             raise ValueError("Unpackaged icon reference")
+    skills = {path.relative_to(PLUGIN).as_posix() for path in (PLUGIN / "skills").glob("*/SKILL.md")}
+    unlisted = sorted(skills.difference(ASSETS))
+    if unlisted:
+        raise ValueError(f"Review new skills and list them in ASSETS before packaging: {', '.join(unlisted)}")
     for name in ("plugin.json", "mcp.json", *ASSETS):
         path = PLUGIN / name
         if path.is_symlink() or not path.is_file() or not path.resolve().is_relative_to(PLUGIN.resolve()):
             raise ValueError(f"Unsafe or missing package file: {name}")
         if path.name == "SKILL.md":
-            skill = path.read_text()
+            skill = path.read_text(encoding="utf-8")
             check_public_content(skill)
             if not skill.startswith(f"---\nname: {path.parent.name}\ndescription:"):
                 raise ValueError(f"Invalid skill frontmatter: {name}")
@@ -145,29 +172,82 @@ def validate(manifest, mcp):
         raise ValueError("Invalid directory icon dimensions or size")
 
 
-def build(output=None):
-    manifest, mcp = manifests()
-    validate(manifest, mcp)
-    package, config = compatibility(manifest, mcp)
-    (PLUGIN / ".codex-plugin").mkdir(exist_ok=True)
-    for name, value in ((".codex-plugin/plugin.json", package), (".mcp.json", config)):
-        path = PLUGIN / name
-        if path.is_symlink() or path.parent.is_symlink():
-            raise ValueError(f"Unsafe manifest destination: {name}")
-        path.write_text(json.dumps(value, indent=2, ensure_ascii=False) + "\n")
-    output = output or REPO / "dist" / f"appkittie-chatgpt-{manifest['version']}.zip"
-    output.parent.mkdir(parents=True, exist_ok=True)
-    with zipfile.ZipFile(output, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+def json_bytes(value):
+    return (json.dumps(value, indent=2, ensure_ascii=False) + "\n").encode("utf-8")
+
+
+def zip_bytes(files):
+    data = io.BytesIO()
+    with zipfile.ZipFile(data, "w") as archive:
         for name in sorted(FILES):
             info = zipfile.ZipInfo(name, date_time=(2026, 1, 1, 0, 0, 0))
             info.compress_type = zipfile.ZIP_DEFLATED
             info.external_attr = 0o100644 << 16
-            archive.writestr(info, (PLUGIN / name).read_bytes())
-    with zipfile.ZipFile(output) as archive:
+            archive.writestr(info, files[name])
+    with zipfile.ZipFile(data) as archive:
         if archive.testzip() or set(archive.namelist()) != set(FILES):
             raise ValueError("Archive integrity check failed")
-    digest = hashlib.sha256(output.read_bytes()).hexdigest()
-    output.with_suffix(".zip.sha256").write_text(f"{digest}  {output.name}\n")
+    return data.getvalue()
+
+
+def save_files(files):
+    """Stage complete files alongside their destinations before replacing anything."""
+    staged, previous, written = {}, {}, []
+    try:
+        for path, content in files.items():
+            if path.is_symlink() or path.parent.is_symlink():
+                raise ValueError(f"Unsafe release destination: {path.name}")
+            previous[path] = path.read_bytes() if path.exists() else None
+            if content == previous[path]:
+                continue
+            path.parent.mkdir(parents=True, exist_ok=True)
+            with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as tmp:
+                staged[path] = Path(tmp.name)
+                tmp.write(content)
+        for path, tmp in staged.items():
+            tmp.chmod(path.stat().st_mode & 0o777 if path.exists() else 0o644)
+            tmp.replace(path)
+            written.append(path)
+    except (OSError, KeyboardInterrupt):
+        for path in reversed(written):
+            if previous[path] is None:
+                path.unlink(missing_ok=True)
+            else:
+                path.write_bytes(previous[path])
+        raise
+    finally:
+        for tmp in staged.values():
+            tmp.unlink(missing_ok=True)
+
+
+def build(output=None, *, version=None, notes=None, replace_draft=True):
+    manifest, mcp = manifests()
+    if version is not None or notes is not None:
+        if not version or not notes or not notes.strip():
+            raise ValueError("A new version and release notes are both required")
+        manifest["version"] = new_version(manifest["version"], version)
+        manifest["extensions"]["com.openai"]["publication"]["release_notes"] = notes.strip()
+    validate(manifest, mcp)
+    package, config = compatibility(manifest, mcp)
+    generated = {
+        ".codex-plugin/plugin.json": json_bytes(package),
+        ".mcp.json": json_bytes(config),
+    }
+    data = zip_bytes({**generated, **{name: (PLUGIN / name).read_bytes() for name in ASSETS}})
+    digest = hashlib.sha256(data).hexdigest()
+    output = output or REPO / "dist" / f"appkittie-chatgpt-{manifest['version']}.zip"
+    if output.resolve().is_relative_to(PLUGIN.resolve()):
+        raise ValueError("Write the ZIP outside the plugin source folder")
+    if output.is_symlink():
+        raise ValueError(f"Unsafe release destination: {output.name}")
+    if (version is not None or not replace_draft) and output.exists() and output.read_bytes() != data:
+        raise FileExistsError(f"A different {output.name} exists. Choose a newer version.")
+    updates = {PLUGIN / name: content for name, content in generated.items()}
+    updates[output] = data
+    updates[output.with_suffix(".zip.sha256")] = f"{digest}  {output.name}\n".encode()
+    if version is not None:
+        updates[PLUGIN / "plugin.json"] = json_bytes(manifest)
+    save_files(updates)
     print(f"Built {output} ({output.stat().st_size} bytes; {len(FILES)} files)")
     print(f"SHA256 {digest}")
     return output
@@ -176,5 +256,10 @@ def build(output=None):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path)
+    parser.add_argument("--version", help="patch, minor, major or an explicit higher version")
+    parser.add_argument("--notes", help="Public release notes for the new version")
     args = parser.parse_args()
-    build(args.output)
+    try:
+        build(args.output, version=args.version, notes=args.notes)
+    except (ValueError, KeyError, OSError) as exc:
+        parser.exit(1, f"Could not prepare the plugin. {exc}\n")

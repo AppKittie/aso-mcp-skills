@@ -5,6 +5,48 @@ mobile app research. The MCP server runs on Cloudflare. The upload ZIP
 contains public connection settings, listing metadata, the skills and the
 AppKittie icon.
 
+## Maintain the published plugin
+
+The publisher manages updates in [OpenAI Platform → Plugins](https://platform.openai.com/plugins).
+Customers who installed AppKittie from the directory do not upload ZIPs.
+
+| What changed | How to ship it |
+| --- | --- |
+| Backend fixes or fresh data with the same tool contract | Deploy the affected service. Requests use the updated service directly. |
+| Hosted MCP tools, schemas, descriptions or annotations | Deploy the Worker. After first publication, OpenAI scans daily and rolls out eligible changes after checks. To check now, use **AppKittie → MCPs → appkittie → Issues → Rescan**. Keep the approved contract working during review. |
+| Listing text, icon, bundled skills or other package contents | Prepare a complete new ZIP, upload it to the existing AppKittie listing and submit that version for review. |
+| Both tools and packaged skills | Deploy compatible tools first. Confirm the new definitions are available before publishing skills that depend on them. |
+
+For a connection added manually by URL, use **Refresh** on the custom
+connection in [ChatGPT Plugins](https://chatgpt.com/plugins) and start a new
+chat. The [custom connection](https://developers.openai.com/plugins/deploy/connect-chatgpt#refresh-metadata)
+has a separate tool list from the directory listing.
+
+### Prepare a package update on macOS
+
+1. Make the listing, skill or asset changes in this repository. Open
+   **Prepare ChatGPT Release.command** in Finder. It uses Python 3.9 or later
+   and the Mac's built-in dialog tools.
+2. Select **New version**. Check the proposed patch version against the
+   current version in the portal. Enter a higher version for a larger update.
+   Use **Current ZIP** to rebuild the local version when correcting a draft.
+3. Enter public release notes that describe what changed. Check the version
+   and notes before choosing **Build ZIP**. Finder selects the validated ZIP
+   in `dist/`. The SHA-256 file stays alongside it.
+4. Include the changed `appkittie/plugin.json`, generated manifests and
+   edited assets or skills in the release PR. Keep the ZIP, reviewer
+   credentials and private recording links out of Git.
+5. In **OpenAI Platform → Plugins**, open **AppKittie → Upload plugin to make
+   changes**. Upload the ZIP intact. Check the selected version in **Metadata
+   & Skills**, resolve findings, verify reviewer access and submit the update.
+   Keep the previous version published until approval. **Publish plugin**
+   replaces it with the approved version.
+
+The launcher only prepares local files. The source version records what
+was built. The portal shows what is published. See [OpenAI's package update
+instructions](https://developers.openai.com/plugins/deploy/submission#update-your-published-plugin)
+and [continuous tool review](https://developers.openai.com/plugins/deploy/app-review#continuous-review-and-tool-updates).
+
 ## Build and verify
 
 From the MCP repository:
@@ -14,9 +56,21 @@ npm run plugin:build
 npm test
 ```
 
+For a new version on any platform, pass `--version` and `--notes` together.
+Choose `patch`, `minor`, `major` or an explicit higher version such as `0.2.0`.
+The version lives in the plugin manifest, independently of `package.json`.
+
+```bash
+npm run plugin:build -- --version patch --notes "Explain keyword difficulty in the selected storefront."
+```
+
 The build writes `dist/appkittie-chatgpt-<version>.zip` and a SHA-256 checksum.
 It uses an explicit file allowlist, fixed ZIP timestamps, and no source code,
 environment files, credentials, or local marketplace configuration.
+List new skills and their required public files in `ASSETS` in
+`scripts/build_chatgpt_plugin.py` and update the package contents test.
+The launcher and packager work with Python 3.9+. Run the full repository test
+suite with Python 3.11+.
 
 Edit `appkittie/plugin.json`, `appkittie/mcp.json` and the skills as source.
 The build generates the [OpenAI directory's Codex format](https://developers.openai.com/plugins/deploy/submission#codex-format)
