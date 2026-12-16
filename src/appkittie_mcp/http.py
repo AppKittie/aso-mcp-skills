@@ -31,17 +31,10 @@ def json_response(body, status=200, extra_headers=None):
     return Response.new(json.dumps(body), status=status, headers=headers)
 
 
-def html_response(body, status=200):
-    headers = Headers.new()
-    headers.set("Content-Type", "text/html; charset=utf-8")
-    apply_cors(headers)
-    return Response.new(body, status=status, headers=headers)
-
-
 def empty_response(status=202):
     headers = Headers.new()
     apply_cors(headers)
-    return Response.new("", status=status, headers=headers)
+    return Response.new(None, status=status, headers=headers)
 
 
 def text_response(body, status=200):
@@ -56,4 +49,4 @@ def redirect_response(url, status=302):
     headers = Headers.new()
     headers.set("Location", url)
     apply_cors(headers)
-    return Response.new("", status=status, headers=headers)
+    return Response.new(None, status=status, headers=headers)
