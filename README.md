@@ -48,13 +48,32 @@ cp -r mcp/skills/* .cursor/skills/   # or .claude/skills/, .agents/skills/, .cod
 
 ## Install the MCP server
 
-**ChatGPT plugin:** See [ChatGPT packaging and deployment](chatgpt-plugin/README.md)
-for the upload ZIP, AppKittie sign-in flow, and deployment requirements. Build it
-with `npm run plugin:build`. The plugin uses the OAuth endpoint
-`https://mcp.appkittie.com/chatgpt/mcp` after the frontend and worker changes are
-deployed; the API-key setup below continues to use `/mcp`.
+### ChatGPT
 
-Skills describe *how* to reason about mobile app store work; **MCP** exposes live tools (`search_apps`, keyword endpoints, etc.) against AppKittie. Create an API key at [appkittie.com/settings/api-keys](https://appkittie.com/settings/api-keys) (it is only shown once when created).
+Use `https://mcp.appkittie.com/chatgpt/mcp` with OAuth in a workspace that allows custom apps. If prompted for a client ID, use `appkittie-chatgpt` and leave the secret blank. Ask ChatGPT to list your saved apps. Sign in to AppKittie, choose a paid team where you’re an owner or admin, and approve access.
+
+Maintainers can build the plugin with `npm run plugin:build`. See [ChatGPT packaging and deployment](chatgpt-plugin/README.md) for callback configuration, the upload ZIP and release checks.
+
+### Claude Web and Desktop
+
+1. Open **Connectors** in Claude and add a custom web connector named **AppKittie**.
+2. Enter `https://mcp.appkittie.com/mcp`. Choose **OAuth**, then **Claude’s OAuth client (CIMD)** or **Automatic registration (DCR)**.
+3. Sign in to AppKittie as an owner or admin of a paid team. Select the team and choose **Allow access**.
+4. Ask Claude to list your saved apps. This checks account access without spending credits.
+
+If Claude asks for your own OAuth client, enter `appkittie-claude` and leave **Client secret** blank. The registered callback is exactly `https://claude.ai/api/mcp/auth_callback`. Never enter your API key as an OAuth secret.
+
+If you previously saved an API key as the client secret for `appkittie-claude`, your current bearer key keeps working. When Claude next needs to renew access, sign in and approve the team that owns the key. Revoking that key will also disable the linked connection. To switch to independent OAuth access, clear the saved secret and reconnect. Verify the connection before retiring any key.
+
+If Claude keeps using the old login settings, remove and add your personal connector again. Check with the organization owner before changing a shared connector.
+
+Research uses the selected team’s credits. You can revoke the connection under [Settings → API Keys](https://www.appkittie.com/settings/api-keys). Choose the team and click **Revoke** under **MCP connections**. Reconnect after 30 days.
+
+Maintainers can run `node scripts/check-mcp-oauth.mjs` after deployment to check discovery, the Worker-to-issuer connection and all three Claude sign-in paths. Run it again with `--chatgpt` to check ChatGPT with its stable callback. Both checks stop before login and require no account.
+
+### API-key clients
+
+Create an API key in [Settings → API Keys](https://www.appkittie.com/settings/api-keys). Copy the key when you create it.
 
 **Claude Code** — register the hosted server (HTTP transport + bearer auth):
 
@@ -63,17 +82,6 @@ claude mcp add appkittie --transport http https://mcp.appkittie.com/mcp --header
 ```
 
 Substitute your real key for `YOUR_API_KEY`.
-
-**Claude Web / Claude Desktop custom connector** — if your connector UI supports request headers, use `Authorization: Bearer YOUR_API_KEY`. If it only exposes OAuth fields, use the hosted OAuth proxy shim:
-
-```text
-Connector URL: https://mcp.appkittie.com/mcp
-Auth type: OAuth
-Client ID: appkittie-claude
-Client Secret: YOUR_API_KEY
-```
-
-The OAuth consent screen is just a Claude-compatible API-key handoff. AppKittie does not require a separate OAuth account flow.
 
 **Cursor and other MCP clients** — use the same URL and `Authorization: Bearer …` header in your app’s MCP configuration. Example JSON: [Wire up the MCP server](#wire-up-the-mcp-server) below.
 
@@ -85,7 +93,7 @@ MCP server updates and skill updates are separate:
 
 ### MCP server
 
-If you use the hosted MCP server at `https://mcp.appkittie.com`, there is nothing to reinstall. AppKittie deploys server updates, and your existing MCP configuration keeps working.
+If you use the hosted MCP server at `https://mcp.appkittie.com`, there is nothing to reinstall. Existing API keys continue to work at both `/` and `/mcp`. Keep your current `Authorization: Bearer`, `X-AppKittie-API-Key`, `X-API-Key` or `Api-Key` header. For a legacy Claude OAuth connector, see the renewal steps above.
 
 If new tools or prompts do not appear immediately, restart your agent or reconnect the AppKittie MCP server so the client refreshes its tool list.
 
