@@ -19,6 +19,23 @@ OAUTH_SCOPE = "appkittie:read"
 PUBLIC_TOOLS = {"get_supported_countries"}
 
 
+class ExchangeFailure(RuntimeError):
+    def __init__(self, reason, status=None):
+        super().__init__(reason)
+        self.reason = reason
+        self.status = status
+
+
+def log_exchange_failure(path, error):
+    # Never log exception text, URLs, request headers, or the issuer response body.
+    event = {"message": "mcp_oauth_exchange_failed", "resource": path, "reason": "exchange_error"}
+    if isinstance(error, ExchangeFailure):
+        event["reason"] = error.reason
+        if error.status is not None:
+            event["issuer_status"] = error.status
+    js.console.error(to_js(event, dict_converter=js.Object.fromEntries))
+
+
 def env_get(env, name):
     if isinstance(env, dict):
         return env.get(name)
@@ -74,7 +91,7 @@ async def research_credential(token, path, env):
         return None
     worker_secret = env_get(env, "MCP_OAUTH_WORKER_SECRET")
     if not worker_secret:
-        raise RuntimeError("Missing worker credentials")
+        raise ExchangeFailure("missing_worker_secret")
     resource = MCP_ORIGIN + path
     headers = Headers.new()
     # Keep credentials out of query strings and custom request headers.
@@ -93,8 +110,12 @@ async def research_credential(token, path, env):
     if response.status == 401:
         return None
     if response.status != 200:
-        raise RuntimeError("Authorization service unavailable")
-    data = json.loads(await response.text())
+        reason = "worker_auth_rejected" if response.status == 403 else "issuer_http_error"
+        raise ExchangeFailure(reason, response.status)
+    try:
+        data = json.loads(await response.text())
+    except ValueError:
+        raise ExchangeFailure("invalid_issuer_json", response.status) from None
     if not isinstance(data, dict):
         return None
     credential = data.get("credential")

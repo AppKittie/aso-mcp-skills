@@ -71,6 +71,8 @@ Research uses the selected team’s credits. You can revoke the connection under
 
 Maintainers can run `node scripts/check-mcp-oauth.mjs` after deployment to check discovery, the Worker-to-issuer connection and all three Claude sign-in paths. Run it again with `--chatgpt` to check ChatGPT with its stable callback. Both checks stop before login and require no account.
 
+If sign-in succeeds but the connector returns HTTP 503, open the Worker's [Observability logs](https://developers.cloudflare.com/workers/observability/logs/workers-logs/) and filter for `mcp_oauth_exchange_failed`. For `missing_worker_secret`, check the production secret binding. For `worker_auth_rejected` (403), check that the Worker and frontend have the same `MCP_OAUTH_WORKER_SECRET` and that the issuer accepts the Worker's requests. Redeploy after editing runtime settings. Keep secrets and tokens out of support messages.
+
 ### API-key clients
 
 Create an API key in [Settings → API Keys](https://www.appkittie.com/settings/api-keys). Copy the key when you create it.

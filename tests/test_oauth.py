@@ -1,7 +1,7 @@
 import json
 import types
 import unittest
-from unittest.mock import AsyncMock, patch
+from unittest.mock import AsyncMock, Mock, patch
 from urllib.parse import parse_qs
 
 from test_chatgpt import request, response
@@ -32,6 +32,7 @@ class OAuthTests(unittest.IsolatedAsyncioTestCase):
             self.enterContext(patch.object(target, "json_response", side_effect=response))
         self.enterContext(patch.object(oauth, "Headers", Headers))
         self.enterContext(patch.object(oauth.js, "Object", types.SimpleNamespace(fromEntries=None), create=True))
+        self.console = self.enterContext(patch.object(oauth.js, "console", Mock(), create=True))
         self.fetch = self.enterContext(patch.object(oauth, "fetch", new_callable=AsyncMock))
 
     async def test_discovery_uses_the_canonical_issuer_and_exact_resource(self):
@@ -91,14 +92,43 @@ class OAuthTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(parse_qs(options["body"]), {"token": [ACCESS], "resource": [RESOURCE]})
             self.assertEqual(options["headers"]["Authorization"], "Bearer " + ENV["MCP_OAUTH_WORKER_SECRET"])
             self.assertNotIn(CREDENTIAL, json.dumps(result))
+            self.console.error.assert_not_called()
 
     async def test_invalid_token_is_distinct_from_issuer_outage(self):
         with patch.object(worker, "handle_rpc", new_callable=AsyncMock) as dispatch:
-            for code, expected in ((401, 401), (403, 503), (302, 503), (500, 503)):
-                self.fetch.return_value = reply({}, code)
-                self.assertEqual((await worker.on_fetch(request(TOOL, ACCESS, "/mcp"), ENV))["status"], expected)
-            self.assertEqual((await worker.on_fetch(request(TOOL, ACCESS, "/mcp"), {}))["status"], 503)
+            self.fetch.return_value = reply({"active": False}, 401)
+            self.assertEqual((await worker.on_fetch(request(TOOL, ACCESS, "/mcp"), ENV))["status"], 401)
+            self.console.error.assert_not_called()
+            for code, reason in ((403, "worker_auth_rejected"), (302, "issuer_http_error"), (500, "issuer_http_error")):
+                self.console.error.reset_mock()
+                self.fetch.return_value = reply({"private": CREDENTIAL}, code)
+                result = await worker.on_fetch(request(TOOL, ACCESS, "/mcp"), ENV)
+                self.assertEqual(result["status"], 503)
+                self.assertEqual(result["body"], {"error": "Authorization service unavailable"})
+                self.console.error.assert_called_once_with({
+                    "message": "mcp_oauth_exchange_failed", "resource": "/mcp",
+                    "reason": reason, "issuer_status": code,
+                })
+                self.fetch.return_value.text.assert_not_awaited()
             dispatch.assert_not_awaited()
+
+    async def test_exchange_log_never_includes_input_or_exception_text(self):
+        private = f"{ACCESS} {CREDENTIAL} {ENV['MCP_OAUTH_WORKER_SECRET']}"
+        req = request(TOOL, ACCESS, "/chatgpt/mcp?private=query")
+        for reason, env in (("missing_worker_secret", {}), ("exchange_error", ENV), ("invalid_issuer_json", ENV)):
+            self.console.error.reset_mock()
+            self.fetch.side_effect = RuntimeError(private) if reason == "exchange_error" else None
+            self.fetch.return_value = reply({})
+            self.fetch.return_value.text.return_value = private
+            result = await worker.on_fetch(req, env)
+            self.assertEqual(result["status"], 503)
+            self.assertEqual(result["body"], {"error": "Authorization service unavailable"})
+            event = {"message": "mcp_oauth_exchange_failed", "resource": "/chatgpt/mcp", "reason": reason}
+            if reason == "invalid_issuer_json":
+                event["issuer_status"] = 200
+            self.console.error.assert_called_once_with(event)
+            if not env:
+                self.fetch.assert_not_awaited()
 
     async def test_revocation_between_exchange_and_api_call_challenges_client(self):
         favorites = {**TOOL, "params": {"name": "list_favorite_apps"}}
