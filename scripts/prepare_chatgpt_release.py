@@ -40,11 +40,13 @@ def dialog(message, action, *default):
 
 
 def prepare():
-    current = plugin.manifests()[0]["version"]
+    current, _ = plugin.local_release(plugin.manifests()[0]["version"])
+    version = plugin.new_version(current, "patch")
     choice = dialog(
-        f"Current source version  {current}\n\n"
-        "Choose New version for changes to the listing, icon or bundled skills. "
-        "Current ZIP rebuilds the same version for an unpublished draft.\n\n"
+        f"Current ZIP  {current}     New version  {version}\n\n"
+        "Use Current ZIP for the first upload or an unpublished draft. "
+        "New version selects the next patch automatically. "
+        "Check the version against the publisher portal before uploading.\n\n"
         "Only changed hosted tools? Cancel and deploy the Worker. "
         "OpenAI scans published tools daily.",
         "New version",
@@ -53,7 +55,7 @@ def prepare():
         return None
     if choice == "Current ZIP":
         try:
-            return plugin.build(replace_draft=False)
+            return plugin.build(version="current")
         except FileExistsError:
             if dialog(
                 f"The saved {current} ZIP differs from the current files. "
@@ -61,15 +63,8 @@ def prepare():
                 "to a published listing, cancel and choose New version.",
                 "Replace draft",
             ):
-                return plugin.build()
+                return plugin.build(version="current", replace_draft=True)
             return None
-    requested = dialog(
-        f"Choose a version higher than {current}. The suggested version is the next patch.",
-        "Continue", plugin.new_version(current, "patch"),
-    )
-    if not requested:
-        return None
-    version = plugin.new_version(current, requested)
     notes = dialog(
         f"What changed in {version}?\n\nThese notes go into the public package. "
         "Keep customer data, credentials and private links out.",
@@ -79,8 +74,8 @@ def prepare():
         return None
     if dialog(
         f"Prepare AppKittie {version}?\n\n{notes}\n\n"
-        "This updates the local manifests and saves a ZIP and checksum in dist. "
-        "You choose when to commit and upload.",
+        "The ZIP and checksum stay in the local dist folder. "
+        "Your source files stay unchanged.",
         "Build ZIP",
     ):
         return plugin.build(version=version, notes=notes)
@@ -99,8 +94,7 @@ def main():
             f"{archive.name} is ready in Finder.\n\n"
             "For an update, open the existing AppKittie listing and choose "
             "Upload plugin to make changes. Keep the current version live during review. "
-            "Publish the replacement after approval.\n\n"
-            "Include the updated manifests with your source changes in Git.",
+            "Publish the replacement after approval.",
             "Open Plugins",
         ):
             subprocess.run(["/usr/bin/open", PORTAL], check=True)

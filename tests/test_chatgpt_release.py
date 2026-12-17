@@ -1,7 +1,9 @@
 import hashlib
 import json
+import os
 from pathlib import Path
 import shutil
+import subprocess
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -37,24 +39,25 @@ class ReleaseTests(unittest.TestCase):
             with self.subTest(version=invalid), self.assertRaises(ValueError):
                 plugin.new_version("1.9.9", invalid)
 
-    def test_mac_update_matches_source_and_keeps_previous_zip(self):
+    def test_mac_update_picks_next_version_without_editing_sources(self):
+        source_before = self.files()
         old = plugin.build()
         previous = old.read_bytes()
-        with patch.object(release, "dialog", side_effect=["New version", self.next, self.notes, "Build ZIP"]):
+        with patch.object(release, "dialog", side_effect=["New version", self.notes, "Build ZIP"]):
             output = release.prepare()
         self.assertEqual(old.read_bytes(), previous)
         self.assertEqual(output.name, f"appkittie-chatgpt-{self.next}.zip")
         sha = hashlib.sha256(output.read_bytes()).hexdigest()
         self.assertEqual(output.with_suffix(".zip.sha256").read_text(), f"{sha}  {output.name}\n")
         with ZipFile(output) as archive:
-            for name in plugin.FILES:
+            for name in plugin.ASSETS:
                 self.assertEqual(archive.read(name), (self.source / name).read_bytes())
             source, config = plugin.manifests()
             packaged = json.loads(archive.read(".codex-plugin/plugin.json"))
-            for data in (source, packaged):
-                self.assertEqual(data["version"], self.next)
-                self.assertEqual(data["extensions"]["com.openai"]["publication"]["release_notes"], self.notes)
+            self.assertEqual(packaged["version"], self.next)
+            self.assertEqual(packaged["extensions"]["com.openai"]["publication"]["release_notes"], self.notes)
             self.assertEqual(json.loads(archive.read(".mcp.json")), plugin.compatibility(source, config)[1])
+        self.assertEqual({k: v for k, v in self.files().items() if k.parts[0] != "dist"}, source_before)
 
         before = self.files()
         with patch.object(release, "dialog", return_value="Current ZIP"):
@@ -63,28 +66,109 @@ class ReleaseTests(unittest.TestCase):
 
     def test_cancel_at_any_dialog_writes_nothing(self):
         before = self.files()
-        responses = ["New version", self.next, self.notes]
+        responses = ["New version", self.notes]
         for i in range(len(responses) + 1):
             with self.subTest(step=i), patch.object(release, "dialog", side_effect=responses[:i] + [""]):
                 self.assertIsNone(release.prepare())
                 self.assertEqual(self.files(), before)
 
-    def test_invalid_or_unpaired_release_input_leaves_sources_untouched(self):
+    def test_invalid_release_input_leaves_sources_untouched(self):
         before = self.files()
-        for version, notes in ((self.next, None), (None, self.notes), (self.next, "  "),
+        for version, notes in ((self.next, None), (None, "  "), (self.next, "  "),
                                (self.current, self.notes), ("patch", "YOUR_API_KEY")):
             with self.subTest(version=version, notes=notes), self.assertRaises(ValueError):
                 plugin.build(version=version, notes=notes)
             self.assertEqual(self.files(), before)
+
+    def test_changed_package_advances_once_and_unchanged_rebuilds_are_identical(self):
+        original = plugin.build()
+        self.assertEqual(original.name, f"appkittie-chatgpt-{self.current}.zip")
+        previous = original.read_bytes()
+        self.assertEqual(plugin.build(), original)
+        skill = self.source / "skills/app-research/SKILL.md"
+        skill.write_text(skill.read_text() + "\nReport the selected storefront.\n")
+        update = plugin.build()
+        self.assertEqual(update.name, f"appkittie-chatgpt-{self.next}.zip")
+        self.assertEqual(original.read_bytes(), previous)
+        with ZipFile(update) as archive:
+            self.assertEqual(archive.read("skills/app-research/SKILL.md"), skill.read_bytes())
+            manifest = json.loads(archive.read(".codex-plugin/plugin.json"))
+            self.assertEqual(manifest["version"], self.next)
+            self.assertIn("skills", manifest["extensions"]["com.openai"]["publication"]["release_notes"])
+        before = self.files()
+        self.assertEqual(plugin.build(), update)
+        self.assertEqual(self.files(), before)
+
+    def test_notes_alone_pick_a_patch_and_survive_a_plain_rebuild(self):
+        output = plugin.build(notes=self.notes)
+        self.assertEqual(output.name, f"appkittie-chatgpt-{self.next}.zip")
+        before = self.files()
+        self.assertEqual(plugin.build(notes=self.notes), output)
+        self.assertEqual(plugin.build(), output)
+        output.unlink()
+        self.assertEqual(plugin.build(), output)
+        self.assertEqual(self.files(), before)
+        self.assertNotEqual(plugin.build(notes="Improve the review summary."), output)
+
+    def test_new_source_release_notes_are_used_in_the_package(self):
+        plugin.build()
+        manifest, _ = plugin.manifests()
+        manifest["extensions"]["com.openai"]["publication"]["release_notes"] = self.notes
+        (self.source / "plugin.json").write_bytes(plugin.json_bytes(manifest))
+        update = plugin.build()
+        with ZipFile(update) as archive:
+            data = json.loads(archive.read(".codex-plugin/plugin.json"))
+            self.assertEqual(data["version"], self.next)
+            self.assertEqual(data["extensions"]["com.openai"]["publication"]["release_notes"], self.notes)
+
+    def test_old_archive_survives_a_broken_build_record(self):
+        old = plugin.build()
+        original = old.read_bytes()
+        record = self.root / "dist" / plugin.HISTORY
+        record.write_text("{")
+        self.assertEqual(plugin.build(), old)
+        self.assertEqual(old.read_bytes(), original)
+        self.assertEqual(json.loads(record.read_text())["version"], self.current)
+
+    def test_highest_numeric_version_wins_without_local_history(self):
+        for ver in ("9.0.9", "9.0.10"):
+            plugin.build(version=ver, notes=self.notes)
+        (self.root / "dist" / plugin.HISTORY).unlink()
+        (self.root / "dist" / "appkittie-chatgpt-99.0.0-copy.zip").touch()
+        output = plugin.build(notes="More accurate comparisons.")
+        self.assertEqual(output.name, "appkittie-chatgpt-9.0.11.zip")
+        self.assertEqual(plugin.build(), output)
+        self.assertEqual(plugin.build(version="minor", notes=self.notes).name, "appkittie-chatgpt-9.1.0.zip")
 
     def test_existing_different_release_cannot_be_overwritten(self):
         saved = self.root / "dist" / f"appkittie-chatgpt-{self.next}.zip"
         saved.parent.mkdir()
         saved.write_bytes(b"already prepared")
         before = self.files()
+        with self.assertRaises(ValueError):
+            plugin.build(version=self.next, notes=self.notes)
         with self.assertRaises(FileExistsError):
-            plugin.build(version="patch", notes=self.notes)
+            plugin.build(output=saved)
         self.assertEqual(self.files(), before)
+
+    @unittest.skipUnless(shutil.which("git"), "Requires Git")
+    def test_git_add_ignores_builds_and_copied_archives(self):
+        def git(*args):
+            env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+            return subprocess.check_output(["git", *args], cwd=self.root, env=env)
+
+        shutil.copyfile(Path(__file__).resolve().parents[1] / ".gitignore", self.root / ".gitignore")
+        git("init", "--quiet")
+        git("add", "-A")
+        before = git("write-tree")
+        plugin.build()
+        output = plugin.build(notes=self.notes)
+        for artifact in (output, output.with_suffix(".zip.sha256")):
+            shutil.copyfile(artifact, self.root / artifact.name)
+            shutil.copyfile(artifact, self.root / artifact.name.replace(output.stem, "renamed"))
+        git("add", "-A")
+        self.assertEqual(git("write-tree"), before)
+        self.assertEqual(git("ls-files", "dist", "*.zip", "*.zip.sha256"), b"")
 
     def test_replacing_a_changed_draft_requires_confirmation_in_the_launcher(self):
         output = plugin.build()
@@ -108,16 +192,16 @@ class ReleaseTests(unittest.TestCase):
             plugin.build(version="patch", notes=self.notes)
         self.assertEqual(self.files(), before)
 
-    def test_late_write_failure_rolls_back_generated_files_and_archive(self):
+    def test_late_write_failure_rolls_back_build_record_and_archive(self):
         plugin.build()
         before = self.files()
         replace = Path.replace
 
-        def fail_on_source(path, destination):
-            if destination == self.source / "plugin.json":
+        def fail_on_history(path, destination):
+            if destination == self.root / "dist" / plugin.HISTORY:
                 raise OSError("simulated write failure")
             return replace(path, destination)
 
-        with patch.object(Path, "replace", fail_on_source), self.assertRaisesRegex(OSError, "simulated"):
+        with patch.object(Path, "replace", fail_on_history), self.assertRaisesRegex(OSError, "simulated"):
             plugin.build(version="patch", notes=self.notes)
         self.assertEqual(self.files(), before)

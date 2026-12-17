@@ -22,15 +22,26 @@ npm run zip
 npm test
 ```
 
-For a new version on any platform, pass `--version` and `--notes` together.
-Choose `patch`, `minor`, `major` or an explicit higher version such as `0.2.0`.
-The version lives in the plugin manifest, independently of `package.json`.
+The builder starts from the highest version in `appkittie/plugin.json`, the
+local build record and existing `dist/appkittie-chatgpt-<version>.zip` files.
+It reuses the same version for an identical package and advances one patch
+when the contents change. It can summarize the changed components or use
+public release notes you supply.
 
 ```bash
-npm run zip -- --version patch --notes "Explain keyword difficulty in the selected storefront."
+npm run zip -- --notes "Explain keyword difficulty in the selected storefront."
 ```
 
+For an explicit override, add `--version` with `patch`, `minor`, `major` or a
+higher version such as `0.2.0` alongside `--notes`. Version selection is local.
+On a new machine, copy the latest release ZIP into `dist/` or specify a version
+above the one shown in the publisher portal. The optional `--output` flag
+creates an isolated export from source, independent of local release history.
+
 The build writes `dist/appkittie-chatgpt-<version>.zip` and a SHA-256 checksum.
+The ignored `dist/.appkittie-chatgpt-build.json` stores the last version,
+input hashes and public release notes so repeat builds can reuse them.
+The builder generates manifests in memory and leaves the working tree clean.
 It uses an explicit file allowlist, fixed ZIP timestamps, and no source code,
 environment files, credentials, or local marketplace configuration.
 List new skills and their required public files in `ASSETS` in

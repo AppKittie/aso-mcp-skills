@@ -21,6 +21,8 @@ ASSETS = (
     "skills/app-research/SKILL.md", "skills/get-started/SKILL.md",
 )
 FILES = (".codex-plugin/plugin.json", ".mcp.json", *ASSETS)
+PREFIX = "appkittie-chatgpt-"
+HISTORY = ".appkittie-chatgpt-build.json"
 
 
 def manifests():
@@ -47,6 +49,56 @@ def new_version(current, requested):
     if version_parts(target) <= (major, minor, patch):
         raise ValueError(f"Choose a version newer than {current}")
     return target
+
+
+def local_release(source_version):
+    """Use the highest local package version, including pre-existing ZIPs."""
+    version_parts(source_version)
+    directory = REPO / "dist"
+    record = directory / HISTORY
+    if directory.is_symlink() or record.is_symlink():
+        raise ValueError("Unsafe release directory or build record")
+    previous = {}
+    if record.is_file():
+        try:
+            previous = json.loads(record.read_text(encoding="utf-8"))
+            version_parts(previous["version"])
+            if not isinstance(previous["notes"], str) or not previous["notes"].strip():
+                raise ValueError
+            if not isinstance(previous["inputs"], dict):
+                raise ValueError
+        except (ValueError, KeyError, TypeError):
+            previous = {}  # Older ZIPs remain usable without the local build record.
+    versions = [source_version, previous.get("version", source_version)]
+    for path in directory.glob(f"{PREFIX}*.zip"):
+        candidate = path.stem[len(PREFIX):]
+        try:
+            version_parts(candidate)
+        except ValueError:
+            continue
+        if path.is_file() and not path.is_symlink():
+            versions.append(candidate)
+    latest = max(versions, key=version_parts)
+    return latest, previous if previous.get("version") == latest else {}
+
+
+def change_summary(previous, inputs):
+    """Describe only the public package components that actually changed."""
+    if not previous:
+        return "Updated the AppKittie package for ChatGPT and Codex."
+    changed = {path for path in previous.keys() | inputs.keys() if previous.get(path) != inputs.get(path)}
+    components = []
+    if ".codex-plugin/plugin.json" in changed:
+        components.append("plugin metadata")
+    if ".mcp.json" in changed:
+        components.append("connection settings")
+    if any(path.startswith("assets/") for path in changed):
+        components.append("branding")
+    if any(path.startswith("skills/") for path in changed):
+        components.append("bundled skills")
+    if len(components) > 1:
+        components[-2:] = [" and ".join(components[-2:])]
+    return "Updated AppKittie’s " + ", ".join(components or ["package"]) + "."
 
 
 def compatibility(manifest, mcp):
@@ -220,44 +272,89 @@ def save_files(files):
             tmp.unlink(missing_ok=True)
 
 
-def build(output=None, *, version=None, notes=None, replace_draft=True):
-    manifest, mcp = manifests()
-    if version is not None or notes is not None:
-        if not version or not notes or not notes.strip():
-            raise ValueError("A new version and release notes are both required")
-        manifest["version"] = new_version(manifest["version"], version)
-        manifest["extensions"]["com.openai"]["publication"]["release_notes"] = notes.strip()
-    validate(manifest, mcp)
+def render_release(manifest, mcp, version, notes, *, local):
+    """Render from source in memory. A local rebuild can reuse its last public notes."""
     package, config = compatibility(manifest, mcp)
-    generated = {
-        ".codex-plugin/plugin.json": json_bytes(package),
-        ".mcp.json": json_bytes(config),
-    }
-    data = zip_bytes({**generated, **{name: (PLUGIN / name).read_bytes() for name in ASSETS}})
+    files = {name: (PLUGIN / name).read_bytes() for name in ASSETS}
+    files[".mcp.json"] = json_bytes(config)
+    files[".codex-plugin/plugin.json"] = json_bytes(package)
+    inputs = {name: hashlib.sha256(data).hexdigest() for name, data in files.items()}
+    publication = package["extensions"]["com.openai"]["publication"]
+    source_notes = publication["release_notes"]
+    inputs["notes"] = hashlib.sha256(source_notes.encode()).hexdigest()
+
+    # Explicit output paths are isolated exports, independent of local release history.
+    source = manifest["version"]
+    current, previous = local_release(source) if local else (source, {})
+    prior_inputs = previous.get("inputs", {})
+    same_notes = prior_inputs.get("notes") == inputs["notes"]
+    if notes is not None:
+        publication["release_notes"] = notes.strip()
+    elif previous and (inputs == prior_inputs or (version == "current" and same_notes)):
+        publication["release_notes"] = previous["notes"]
+
+    def render(number):
+        package["version"] = number
+        check_public_content(publication)
+        files[".codex-plugin/plugin.json"] = json_bytes(package)
+        return zip_bytes(files)
+
+    number = current if version in (None, "current") else new_version(current, version)
+    data = render(number)
+    if local and version is None:
+        current_zip = REPO / "dist" / f"{PREFIX}{current}.zip"
+        if current_zip.is_symlink():
+            raise ValueError(f"Unsafe release destination: {current_zip.name}")
+        if current_zip.exists():
+            changed = current_zip.stat().st_size != len(data) or current_zip.read_bytes() != data
+        elif previous:
+            changed = inputs != prior_inputs or publication["release_notes"] != previous["notes"]
+        else:
+            changed = notes is not None and publication["release_notes"] != source_notes
+        if changed:
+            number = new_version(current, "patch")
+            if notes is None and (same_notes or not previous):
+                publication["release_notes"] = change_summary(prior_inputs, inputs)
+            data = render(number)
+    record = {"version": number, "inputs": inputs, "notes": publication["release_notes"]}
+    return data, record
+
+
+def build(output=None, *, version=None, notes=None, replace_draft=False):
+    if version not in (None, "current") and notes is None:
+        raise ValueError("Provide release notes when overriding the version")
+    if notes is not None and not notes.strip():
+        raise ValueError("Release notes cannot be empty")
+    manifest, mcp = manifests()
+    validate(manifest, mcp)
+    data, record = render_release(manifest, mcp, version, notes, local=output is None)
+
     digest = hashlib.sha256(data).hexdigest()
-    output = output or REPO / "dist" / f"appkittie-chatgpt-{manifest['version']}.zip"
-    if output.resolve().is_relative_to(PLUGIN.resolve()):
+    directory = REPO / "dist"
+    archive = output or directory / f"{PREFIX}{record['version']}.zip"
+    if archive.resolve().is_relative_to(PLUGIN.resolve()):
         raise ValueError("Write the ZIP outside the plugin source folder")
-    if output.is_symlink():
-        raise ValueError(f"Unsafe release destination: {output.name}")
-    if (version is not None or not replace_draft) and output.exists() and output.read_bytes() != data:
-        raise FileExistsError(f"A different {output.name} exists. Choose a newer version.")
-    updates = {PLUGIN / name: content for name, content in generated.items()}
-    updates[output] = data
-    updates[output.with_suffix(".zip.sha256")] = f"{digest}  {output.name}\n".encode()
-    if version is not None:
-        updates[PLUGIN / "plugin.json"] = json_bytes(manifest)
+    if archive.is_symlink():
+        raise ValueError(f"Unsafe release destination: {archive.name}")
+    if not (version == "current" and replace_draft) and archive.exists() and archive.read_bytes() != data:
+        raise FileExistsError(f"A different {archive.name} exists. Choose a newer version.")
+    updates = {
+        archive: data,
+        archive.with_suffix(".zip.sha256"): f"{digest}  {archive.name}\n".encode(),
+    }
+    if output is None:
+        updates[directory / HISTORY] = json_bytes(record)
     save_files(updates)
-    print(f"Built {output} ({output.stat().st_size} bytes; {len(FILES)} files)")
+    print(f"Built {archive} ({archive.stat().st_size} bytes; {len(FILES)} files)")
     print(f"SHA256 {digest}")
-    return output
+    return archive
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path)
-    parser.add_argument("--version", help="patch, minor, major or an explicit higher version")
-    parser.add_argument("--notes", help="Public release notes for the new version")
+    parser.add_argument("--version", help="Override automatic selection with patch, minor, major or a higher version")
+    parser.add_argument("--notes", help="Public release notes. The version is selected automatically by default.")
     args = parser.parse_args()
     try:
         build(args.output, version=args.version, notes=args.notes)

@@ -16,32 +16,35 @@ Only the publisher uploads packages.
 
 ## Build the ZIP
 
-From the root of `aso-mcp-skills`, run this to build the current version.
+Run this from the root of `aso-mcp-skills`. The builder picks the version.
 
 ```sh
 npm run zip
 ```
 
-Upload `dist/appkittie-chatgpt-<version>.zip`. The command validates the package,
-writes a checksum and prints the file path. It rebuilds the same version
-locally. For a published update, [bump the version and add release notes](README.md#build-and-verify)
-or use the Mac launcher below.
+Upload the ZIP at the printed path. Git ignores the ZIP, checksum and local
+build record in `dist/`. The builder leaves tracked files unchanged.
+
+- **First build** uses the version in [plugin.json](appkittie/plugin.json).
+- **Same contents** keep the same ZIP and version.
+- **Changed package** gets the next patch automatically, for example `0.1.1` → `0.1.2`.
+  The previous ZIP stays available. You can [supply public release notes](README.md#build-and-verify) without picking a number.
+- **New machine or empty dist folder** — Check the version in the portal.
+  If a newer release exists, copy its ZIP into `dist/` before building. The builder works offline.
 
 ### Build in Finder
 
 1. In [OpenAI Platform](https://platform.openai.com/plugins), choose the AppKittie
    organization and project. Check the published version and any open draft.
-   The version in Git tells you what was built. The portal tells you what's live.
 2. Make your changes in the [listing](appkittie/plugin.json), [skills](appkittie/skills)
    or [icon](appkittie/assets/icon.png). For a new skill, [include its files in the build](README.md#build-and-verify).
 3. In Finder, open **mcp → chatgpt-plugin** and double-click
    **Prepare ChatGPT Release.command**. The launcher uses Python 3.9 or later.
 4. Choose **Current ZIP** for the first upload or to correct an unpublished
-   draft. Choose **New version** for a published update. Confirm a higher
-   version, write public release notes and select **Build ZIP**.
+   draft. Choose **New version** for a published update. The launcher picks
+   the next patch. Write public release notes and select **Build ZIP**.
 5. Finder selects the complete ZIP in `dist/`. Choose **Open Plugins** to
-   continue. Commit your source edits and any changes to `.codex-plugin/plugin.json`
-   and `.mcp.json` in the release PR. Keep the ZIP and its checksum out of Git.
+   continue. Include only the source edits in your release PR.
 
 > **Example update** · If `0.1.1` is live, accept `0.1.2` for a small fix.
 > A useful release note is “App research now labels the storefront and date

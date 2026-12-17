@@ -52,7 +52,7 @@ cp -r mcp/skills/* .cursor/skills/   # or .claude/skills/, .agents/skills/, .cod
 
 Use `https://mcp.appkittie.com/chatgpt/mcp` with OAuth in a workspace that allows custom apps. If prompted for a client ID, use `appkittie-chatgpt` and leave the secret blank. Ask ChatGPT to list your saved apps. Sign in to AppKittie, choose a paid team where you’re an owner or admin, and approve access.
 
-**Maintainers** · Run `npm run zip` from the repository root to build `dist/appkittie-chatgpt-<version>.zip`. See the [release guide](chatgpt-plugin/RELEASING.md#build-the-zip) for version updates and publishing, or [deployment and OAuth setup](chatgpt-plugin/README.md#deploy-and-connect) for server configuration.
+**Maintainers** · Run `npm run zip` from the repository root. It picks the version automatically, writes the ZIP and checksum to Git-ignored `dist/` and leaves tracked files untouched. See the [release guide](chatgpt-plugin/RELEASING.md#build-the-zip) or [deployment and OAuth setup](chatgpt-plugin/README.md#deploy-and-connect).
 
 ### Claude Web and Desktop
 
