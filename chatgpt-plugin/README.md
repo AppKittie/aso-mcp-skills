@@ -14,10 +14,11 @@ On a Mac, double-click **Prepare ChatGPT Release.command** in Finder to
 
 ## Build and verify
 
-For a command-line build, run these checks from the MCP repository.
+Build and test from the root of `aso-mcp-skills`. The shortcut `npm run zip`
+uses the existing `npm run plugin:build` packager.
 
 ```bash
-npm run plugin:build
+npm run zip
 npm test
 ```
 
@@ -26,7 +27,7 @@ Choose `patch`, `minor`, `major` or an explicit higher version such as `0.2.0`.
 The version lives in the plugin manifest, independently of `package.json`.
 
 ```bash
-npm run plugin:build -- --version patch --notes "Explain keyword difficulty in the selected storefront."
+npm run zip -- --version patch --notes "Explain keyword difficulty in the selected storefront."
 ```
 
 The build writes `dist/appkittie-chatgpt-<version>.zip` and a SHA-256 checksum.

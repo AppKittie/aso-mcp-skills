@@ -16,6 +16,19 @@ Only the publisher uploads packages.
 
 ## Build the ZIP
 
+From the root of `aso-mcp-skills`, run this to build the current version.
+
+```sh
+npm run zip
+```
+
+Upload `dist/appkittie-chatgpt-<version>.zip`. The command validates the package,
+writes a checksum and prints the file path. It rebuilds the same version
+locally. For a published update, [bump the version and add release notes](README.md#build-and-verify)
+or use the Mac launcher below.
+
+### Build in Finder
+
 1. In [OpenAI Platform](https://platform.openai.com/plugins), choose the AppKittie
    organization and project. Check the published version and any open draft.
    The version in Git tells you what was built. The portal tells you what's live.
