@@ -7,49 +7,14 @@ AppKittie icon.
 
 ## Maintain the published plugin
 
-The publisher manages updates in [OpenAI Platform → Plugins](https://platform.openai.com/plugins).
-Customers who installed AppKittie from the directory do not upload ZIPs.
-
-| What changed | How to ship it |
-| --- | --- |
-| Backend fixes or fresh data with the same tool contract | Deploy the affected service. Requests use the updated service directly. |
-| Hosted MCP tools, schemas, descriptions or annotations | Deploy the Worker. After first publication, OpenAI scans daily and rolls out eligible changes after checks. To check now, use **AppKittie → MCPs → appkittie → Issues → Rescan**. Keep the approved contract working during review. |
-| Listing text, icon, bundled skills or other package contents | Prepare a complete new ZIP, upload it to the existing AppKittie listing and submit that version for review. |
-| Both tools and packaged skills | Deploy compatible tools first. Confirm the new definitions are available before publishing skills that depend on them. |
-
-For a connection added manually by URL, use **Refresh** on the custom
-connection in [ChatGPT Plugins](https://chatgpt.com/plugins) and start a new
-chat. The [custom connection](https://developers.openai.com/plugins/deploy/connect-chatgpt#refresh-metadata)
-has a separate tool list from the directory listing.
-
-### Prepare a package update on macOS
-
-1. Make the listing, skill or asset changes in this repository. Open
-   **Prepare ChatGPT Release.command** in Finder. It uses Python 3.9 or later
-   and the Mac's built-in dialog tools.
-2. Select **New version**. Check the proposed patch version against the
-   current version in the portal. Enter a higher version for a larger update.
-   Use **Current ZIP** to rebuild the local version when correcting a draft.
-3. Enter public release notes that describe what changed. Check the version
-   and notes before choosing **Build ZIP**. Finder selects the validated ZIP
-   in `dist/`. The SHA-256 file stays alongside it.
-4. Include the changed `appkittie/plugin.json`, generated manifests and
-   edited assets or skills in the release PR. Keep the ZIP, reviewer
-   credentials and private recording links out of Git.
-5. In **OpenAI Platform → Plugins**, open **AppKittie → Upload plugin to make
-   changes**. Upload the ZIP intact. Check the selected version in **Metadata
-   & Skills**, resolve findings, verify reviewer access and submit the update.
-   Keep the previous version published until approval. **Publish plugin**
-   replaces it with the approved version.
-
-The launcher only prepares local files. The source version records what
-was built. The portal shows what is published. See [OpenAI's package update
-instructions](https://developers.openai.com/plugins/deploy/submission#update-your-published-plugin)
-and [continuous tool review](https://developers.openai.com/plugins/deploy/app-review#continuous-review-and-tool-updates).
+Use the [release guide](RELEASING.md) for a first submission or an update.
+On a Mac, double-click **Prepare ChatGPT Release.command** in Finder to
+[build a package](RELEASING.md#build-the-zip). For a hosted tool change,
+[deploy and check the scan](RELEASING.md#update-hosted-tools).
 
 ## Build and verify
 
-From the MCP repository:
+For a command-line build, run these checks from the MCP repository.
 
 ```bash
 npm run plugin:build
@@ -80,7 +45,7 @@ Keep the OpenAI OAuth extension on the server entry. The root interface holds
 the public listing, while the OpenAI extension holds onboarding, review cases
 and release notes. Do not zip the source folder by hand.
 
-In the frontend repository, run:
+For OAuth changes, run these checks in the frontend repository.
 
 ```bash
 pnpm test:mcp-oauth
@@ -161,43 +126,18 @@ releasing.
 
 ## Upload and review
 
-Open [OpenAI Platform → Plugins](https://platform.openai.com/plugins) under
-the organization and project that own the integration. Select **Upload new or
-existing plugin**, choose the verified publishing identity and upload the ZIP.
-The package already includes a remote MCP. Select **MCPs → appkittie → Connect**.
-Check that the server uses mixed public and OAuth access with the provided
-client ID. The authorization endpoint is
-`https://www.appkittie.com/api/mcp/oauth/authorize`, and the token endpoint is
-`https://www.appkittie.com/api/mcp/oauth/token`. Leave the client secret empty.
+Follow the [portal walkthrough](RELEASING.md#upload-the-package) and
+[release checklist](RELEASING.md#review-and-publish). The guide includes
+the OAuth fields, domain verification and Dokploy callback settings.
+The local validator checks package structure and configuration. OpenAI
+determines submission eligibility in the portal.
 
-For domain verification select `mcp.appkittie.com` as the challenge host. Set
-the production `aso-mcp-skills` Worker's `OPENAI_APPS_CHALLENGE` text variable
-to the exact challenge token shown by the portal. Deploy the variable change,
-then verify the Worker serves the value as plain text at
-`https://mcp.appkittie.com/.well-known/openai-apps-challenge`. This is a public
-verification value, not a credential. No token is included in the source package.
+If the portal manages the walkthrough URL through the ZIP, set
+`extensions.com.openai.review.demo_recording_url` in a private build and
+re-upload it. Keep private review materials out of Git and enter reviewer
+credentials only in the portal.
 
-Before submitting for public review:
-
-- Confirm the listing's privacy and terms URLs are accessible and accurately
-  describe the integration's data handling.
-- In **Metadata & Skills → Review information → Review details**, enter the
-  dedicated test login, password, sign-in URL and sample team instructions.
-  Verify the login works in a clean browser without magic links, codes or MFA.
-  Use a team with API access, credits and sample favorites. Keep credentials,
-  private instructions and customer information out of the package and GitHub.
-- Run all five positive and three negative scenarios from the manifest.
-  Record a walkthrough that excludes credentials, sign-in links and sensitive
-  data. Enter its reviewer-accessible URL in the portal. For a ZIP-managed
-  field, set `extensions.com.openai.review.demo_recording_url` in a private
-  build and re-upload. The packaged scenarios describe expected behavior.
-- Resolve the portal's metadata, authentication, skill, and tool findings; submit
-  for review. Publish only after approval.
-
-The local ZIP validator checks package structure and configuration. OpenAI's
-portal is authoritative for submission acceptance and review eligibility.
-
-Official references: [package format](https://developers.openai.com/plugins/build/plugins),
+See OpenAI's [package format](https://developers.openai.com/plugins/build/plugins),
 [authentication](https://developers.openai.com/plugins/build/auth),
-[testing](https://developers.openai.com/plugins/deploy/connect-chatgpt), and
-[submission](https://developers.openai.com/plugins/deploy/submission).
+[testing](https://developers.openai.com/plugins/deploy/connect-chatgpt) and
+[submission](https://developers.openai.com/plugins/deploy/submission) guides.

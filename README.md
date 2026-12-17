@@ -52,7 +52,7 @@ cp -r mcp/skills/* .cursor/skills/   # or .claude/skills/, .agents/skills/, .cod
 
 Use `https://mcp.appkittie.com/chatgpt/mcp` with OAuth in a workspace that allows custom apps. If prompted for a client ID, use `appkittie-chatgpt` and leave the secret blank. Ask ChatGPT to list your saved apps. Sign in to AppKittie, choose a paid team where you’re an owner or admin, and approve access.
 
-Maintainers can use [the release guide](chatgpt-plugin/README.md#maintain-the-published-plugin) to decide whether to deploy the Worker or upload a package update. On Mac, open **chatgpt-plugin → Prepare ChatGPT Release.command** to create the versioned ZIP. See [ChatGPT packaging and deployment](chatgpt-plugin/README.md) for initial setup and callback configuration.
+**Maintainers** · [Release AppKittie for ChatGPT and Codex](chatgpt-plugin/RELEASING.md) covers the Mac ZIP builder, first submission, updates and hosted tool scans. See [deployment and OAuth setup](chatgpt-plugin/README.md#deploy-and-connect) for server configuration.
 
 ### Claude Web and Desktop
 
