@@ -2,6 +2,7 @@ import json
 
 from ..identifiers import api_get_app_resource, resolve_app_path_identifier
 from ..rpc import tool_result
+from .app_scoped import APP_PATH_PROPERTIES
 
 
 TOOL = {
@@ -15,18 +16,7 @@ TOOL = {
     ),
     "inputSchema": {
         "type": "object",
-        "properties": {
-            "appSlug": {"type": "string", "description": "AppKittie app_slug."},
-            "app_slug": {"type": "string", "description": "Alias for appSlug."},
-            "storeId": {"type": "string", "description": "Numeric App Store ID or Google Play package name."},
-            "store_id": {"type": "string", "description": "Alias for storeId."},
-            "appStoreId": {"type": "string", "description": "Alias for storeId."},
-            "appId": {
-                "type": "string",
-                "description": "AppKittie app ID, slug, store ID, package name, or store URL.",
-            },
-            "appStoreUrl": {"type": "string", "description": "Apple App Store or Google Play URL."},
-        },
+        "properties": APP_PATH_PROPERTIES,
     },
     "annotations": {"readOnlyHint": True, "openWorldHint": True},
 }

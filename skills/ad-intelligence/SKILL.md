@@ -24,7 +24,7 @@ AppKittie exposes ad intelligence in two places:
 
 ### Ad Creative Records
 
-Use `search_ads` and `get_ad_detail` for creative-level data. App detail responses do not embed ad arrays.
+Use `search_ads` and `get_ad_detail` for Google, Meta, and TikTok creatives. Use `list_apple_ad_assets` for Apple Search Ads. App detail responses do not embed ad arrays.
 
 Supported creative sources:
 
@@ -53,7 +53,14 @@ Use `search_apps` to discover apps with ad presence signals:
 
 `tiktok_ads_total_count` is an optional nullable known count, not an active-ad count or a guarantee of indexed creative availability. Paid TikTok ads are separate from organic TikTok creator content. Do not combine `hasMetaAds: true` with a TikTok-only discovery query.
 
-Apple Search Ads presence is currently an app-level signal in MCP workflows, not an embedded app detail payload.
+### Apple Search Ads assets
+
+Pass a result from `search_apps(hasAppleAds=true)` to `list_apple_ad_assets(appSlug=..., limit=10)`. You can also use an App Store ID directly. For example, call `list_apple_ad_assets` with `{"appStoreId":"6505106046","mediaType":"video","limit":1}`.
+
+- Show each unique file once. Use `src` for the image or video, and `poster` for a video preview when available. Videos can use HLS.
+- Compare the countries, placements, languages, and observed dates. Coverage is limited to the EU. Past observations do not establish current activity.
+- Use each asset's `ad_count` to measure reuse. One ad can include multiple files. The app's total includes icon-only ads, which can yield an empty asset list.
+- Continue with `pagination.nextCursor` as `cursor` if needed. Each returned asset costs one credit.
 
 ## Analysis Workflows
 
@@ -83,7 +90,8 @@ Apple Search Ads presence is currently an app-level signal in MCP workflows, not
 3. search_ads(appSlug: competitor.app_slug, adSource: "tiktok", limit: 20)
 4. search_ads(appSlug: competitor.app_slug, adSource: "google", limit: 20)
 5. Pass a returned ad_doc_id to get_ad_detail as adId for the hosted media and available ad copy.
-6. Compare creative formats, copy, and positioning across the observed ads.
+6. For an iOS competitor, call list_apple_ad_assets(appSlug: competitor.app_slug, limit: 10).
+7. Compare creative formats, copy, and positioning across the observed ads.
 ```
 
 ## Ad Strategy Signals

@@ -18,7 +18,7 @@ sys.modules.setdefault("pyodide.ffi", ffi)
 from appkittie_mcp.tools import TOOLS, TOOL_HANDLERS
 from appkittie_mcp import identifiers
 from appkittie_mcp.tools import app_scoped, get_app_countries, get_app_historicals, get_app_reviews, get_store_ranking_history
-from appkittie_mcp.tools import get_ad_detail, get_app_detail, search_ads
+from appkittie_mcp.tools import get_ad_detail, get_app_detail, list_apple_ad_assets, search_ads
 
 
 class ToolSchemaCompatibilityTests(unittest.IsolatedAsyncioTestCase):
@@ -89,6 +89,21 @@ class ToolSchemaCompatibilityTests(unittest.IsolatedAsyncioTestCase):
             ["/api/v1/apps/123/countries", "/api/v1/apps/app-renamed-id123/countries"],
         )
         self.assertEqual(json.loads(result["content"][0]["text"]), response)
+
+    async def test_apple_ad_assets_preserve_media_and_pagination(self):
+        response = {
+            "ad_count": 8,
+            "data": [{"type": "video", "src": "https://example.com/v.m3u8", "ad_count": 3}],
+            "pagination": {"nextCursor": 2, "totalCount": 4},
+        }
+        params = {"mediaType": "video", "limit": 1, "cursor": 1}
+        for key, value in [("appStoreId", "6505106046"), ("appSlug", "app-example-id123")]:
+            with self.subTest(key=key), patch.object(
+                identifiers, "api_get", new=AsyncMock(return_value=(response, None))
+            ) as api:
+                result = await TOOL_HANDLERS["list_apple_ad_assets"]({key: value, **params}, "test-key")
+                api.assert_awaited_once_with(f"/api/v1/apps/{value}/apple-ads", params, "test-key")
+                self.assertEqual(json.loads(result["content"][0]["text"]), response)
 
     async def test_days_running_filters_reach_api(self):
         properties = search_ads.TOOL["inputSchema"]["properties"]
@@ -161,6 +176,7 @@ class ToolSchemaCompatibilityTests(unittest.IsolatedAsyncioTestCase):
         cases = [
             ("get_app_historicals", get_app_historicals, "api_get_app_resource", {}),
             ("get_app_countries", get_app_countries, "api_get_app_resource", {}),
+            ("list_apple_ad_assets", list_apple_ad_assets, "api_get_app_resource", {}),
             ("get_app_reviews", get_app_reviews, "api_post", {}),
             ("get_store_ranking_history", get_store_ranking_history, "api_get", {"category": "BUSINESS"}),
             ("list_creators", app_scoped, "api_get", {}),

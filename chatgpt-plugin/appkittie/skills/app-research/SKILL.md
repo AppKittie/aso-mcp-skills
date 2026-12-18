@@ -32,7 +32,10 @@ error, explain the limit and stop. Do not retry chargeable requests automaticall
   for an app's positions over time.
 - Research one keyword with `get_keyword_difficulty`. Use
   `batch_keyword_difficulty` for a user-requested set of up to ten keywords.
-- Search creatives with `search_ads`. For Google video ads, use `adSource: "google"`
+- Find iOS advertisers with `search_apps` and `hasAppleAds: true`. Pass a result's
+  `app_slug` as `appSlug` to `list_apple_ad_assets` to get unique Apple Search Ads
+  images and videos. Use `src` for the media URL. Icon-only ads can yield no assets.
+- Search Meta, TikTok, and Google creatives with `search_ads`. For Google video ads, use `adSource: "google"`
   and `mediaType: "video"`. Pass a selected `ad_doc_id` to `get_ad_detail` as `adId`.
   To start with advertisers, call `search_apps` with `hasGoogleAds: true` and
   pass a returned `app_slug` to `search_ads` as `appSlug`.

@@ -21,6 +21,7 @@ class ApiBaseTests(unittest.TestCase):
                 self.assertEqual(re.findall(r"search: 'fitness', (.*?), sortBy", text), filters)
                 self.assertEqual(re.findall(r"adSource: '([a-z]+)'", text), creative_sources)
                 self.assertEqual("get_ad_detail" in text, bool(creative_sources))
+                self.assertEqual("list_apple_ad_assets" in text, platform in ("apple", "all", "both"))
 
     def test_ad_intelligence_defaults_to_all_and_accepts_legacy_named_arguments(self):
         args = {"category_or_search": "fitness"}

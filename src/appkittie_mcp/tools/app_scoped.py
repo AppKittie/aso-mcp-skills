@@ -5,6 +5,19 @@ from ..identifiers import as_str
 from ..rpc import tool_result
 
 
+APP_PATH_PROPERTIES = {
+    "appSlug": {"type": "string", "description": "AppKittie app_slug."},
+    "app_slug": {"type": "string", "description": "Alias for appSlug."},
+    "storeId": {"type": "string", "description": "Numeric App Store ID or Google Play package name."},
+    "store_id": {"type": "string", "description": "Alias for storeId."},
+    "appStoreId": {"type": "string", "description": "Alias for storeId."},
+    "appId": {
+        "type": "string",
+        "description": "AppKittie app ID, slug, store ID, package name, or store URL.",
+    },
+    "appStoreUrl": {"type": "string", "description": "Apple App Store or Google Play URL."},
+}
+
 APP_SCOPED_PROPERTIES = {
     "appSlug": {"type": "string", "description": "AppKittie app_slug."},
     "app_slug": {"type": "string", "description": "Alias for appSlug."},

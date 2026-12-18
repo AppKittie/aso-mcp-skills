@@ -96,7 +96,13 @@ TikTok's reach fields count impressions, not unique people. Period demographic b
 }
 ```
 
-Ad creatives are not embedded in app detail responses. Fetch them separately with `/ads` and `/ads/:adId`.
+Fetch Google, Meta, and TikTok creatives separately with `/ads` and `/ads/:adId`.
+
+### GET /apps/:appId/apple-ads
+
+Find iOS apps with `GET /apps?source=apple_mobile&hasAppleAds=true`. Pass an app slug or App Store ID to `GET /apps/6505106046/apple-ads?mediaType=video&limit=1` or call `list_apple_ad_assets` in MCP.
+
+Omit `mediaType` to get unique images and videos together. Each result includes a media URL in `src`, a distinct ad count, countries, placements, and languages. Videos may have a `poster`. Use `pagination.nextCursor` as `cursor` for the next page. Each asset costs one credit.
 
 ### GET /apps/:appId/historicals
 

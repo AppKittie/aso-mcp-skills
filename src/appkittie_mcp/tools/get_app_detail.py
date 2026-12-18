@@ -18,7 +18,8 @@ TOOL = {
         "longer lists the app in any tracked country and is null while it is listed. sdk.sdks lists the SDKs "
         "found in the app's scanned build (sdk is null until scanned). Use get_app_historicals for raw "
         "time-series metrics, list_creators/list_organic_content for creator "
-        "data, and search_ads/get_ad_detail for ad creatives. Costs 1 credit per request."
+        "data, list_apple_ad_assets for Apple Search Ads images and videos, and "
+        "search_ads/get_ad_detail for other ad creatives. Costs 1 credit per request."
     ),
     "inputSchema": {
         "type": "object",

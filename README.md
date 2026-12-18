@@ -164,6 +164,7 @@ The worker on **Cloudflare** forwards requests to AppKittie. **Claude Code** use
 | `list_store_rankings` | Current store chart by collection, country, and category | 1 × rows returned |
 | `get_store_ranking_history` | Daily chart positions for one app and chart | 10 / call |
 | `search_ads` | Search Google, Meta, and TikTok creatives by app and media type. Use `view='full'` for media URLs. | 1 × rows returned |
+| `list_apple_ad_assets` | Fetch unique Apple Search Ads images and videos for one iOS app, with media URLs, usage counts, and countries | 1 × assets returned |
 | `get_ad_detail` | Full detail for one ad creative | 1 / call |
 | `list_creators` | Creator discovery for one app or across a category; filter by platform, country, and followers | 1 × rows returned |
 | `list_organic_content` | Search organic creator content globally or filter by app, category, language, post date, format, reach, views, engagement, and app performance | 1 × rows returned |
@@ -172,7 +173,7 @@ The worker on **Cloudflare** forwards requests to AppKittie. **Claude Code** use
 | `get_app_reviews` | Real-time store reviews for one app | 1 × rows returned |
 | `get_supported_countries` | Valid storefront codes | Free |
 
-**App identifiers:** every app-scoped tool (`get_app_detail`, `get_app_historicals`, `get_app_countries`, `search_ads`, `list_creators`, `list_organic_content`, `get_app_reviews`) accepts an app slug, AppKittie app ID, numeric App Store ID, Google Play package name, or store URL. Resolution happens automatically — pass whichever identifier you have.
+**App identifiers:** every app-scoped tool (`get_app_detail`, `get_app_historicals`, `get_app_countries`, `search_ads`, `list_apple_ad_assets`, `list_creators`, `list_organic_content`, `get_app_reviews`) accepts an app slug, AppKittie app ID, numeric App Store ID, Google Play package name, or store URL. Resolution happens automatically — pass whichever identifier you have.
 
 **Influencer discovery:** `list_creators` supports `category` for cross-app discovery, `platform` / `country` / `minFollowers` / `maxFollowers` filters, and `sortBy='followers'`. To confirm a creator actually posted about an app, cross-reference their handle against `list_organic_content` for that app.
 
@@ -184,6 +185,16 @@ Try asking **“Show me five Google video ads for fitness apps. Open one and giv
 2. Pass one result's `ad_doc_id` to `get_ad_detail` as `adId`. The response includes the hosted media URL in `src` and the available creative metadata.
 
 To start with apps, use `search_apps` with `{"hasGoogleAds":true,"limit":3}`. Pass a returned `app_slug` as `appSlug` to narrow the creative search. In clients that support MCP prompts, choose `ad_intelligence` with `category_or_search="fitness"` and `ad_platform="google"` for the guided workflow.
+
+### Fetch Apple Search Ads images and videos
+
+Try asking **“Show me the Apple Search Ads images and videos for ChatGPT. Include each file once and tell me where it appeared.”**
+
+1. Call `search_apps` with `{"source":"apple_mobile","hasAppleAds":true,"search":"ChatGPT","limit":3}`.
+2. Pass the selected `app_slug` to `list_apple_ad_assets` as `appSlug`. With a known App Store ID you can go straight to `list_apple_ad_assets`, for example with `{"appStoreId":"6505106046","mediaType":"video","limit":1}`.
+3. Read the media URL from `src`. Video streams can use HLS (`.m3u8`) and include a `poster`. Pass `pagination.nextCursor` as `cursor` to fetch more results.
+
+Omit `mediaType` for both formats. Results group repeated files across EU countries and ads. Each asset's `ad_count` counts the distinct ads that used it. Apps with only icon ads can return no assets. Use `ad_platform="apple"` for this workflow in the `ad_intelligence` prompt.
 
 ### Developer portfolios
 
@@ -250,7 +261,7 @@ return an error without a charge.
 |-------|------|---------|
 | Growth | [growth-analysis](skills/growth-analysis) | Fast movers, drivers, emerging patterns |
 | Revenue | [revenue-analysis](skills/revenue-analysis) | Benchmarks, monetization, IAP shape, pricing |
-| Ads | [ad-intelligence](skills/ad-intelligence) | Google, Meta, and TikTok creatives and Apple Search Ads signals |
+| Ads | [ad-intelligence](skills/ad-intelligence) | Google, Meta, TikTok, and Apple Search Ads creatives |
 | Creators | [creator-discovery](skills/creator-discovery) | Influencer discovery per app or category — follower tiers, platforms, outreach lists |
 
 ### Shared context

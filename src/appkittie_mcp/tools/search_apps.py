@@ -201,7 +201,10 @@ TOOL = {
                 "type": "boolean",
                 "description": "Filter by estimated Meta Ads spend over the last 30 days: true requires meta_ads_estimated_spend_30d_usd > 0; false includes zero, missing, or null estimates. Omit for no restriction.",
             },
-            "hasAppleAds": {"type": "boolean", "description": "Only apps running Apple Search Ads"},
+            "hasAppleAds": {
+                "type": "boolean",
+                "description": "Find apps with recorded Apple Search Ads. Pass app_slug to list_apple_ad_assets for unique images and videos. Icon-only ads can yield an empty list.",
+            },
             "hasEmails": {"type": "boolean", "description": "Only apps with contact emails available"},
             "hasInAppPurchases": {"type": "boolean", "description": "Filter by whether apps offer in-app purchases"},
             "minInAppPurchaseCount": {
