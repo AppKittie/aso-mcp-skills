@@ -1,28 +1,63 @@
 # AppKittie ChatGPT plugin
 
-The plugin combines AppKittie research tools with a focused research skill.
-Its worker stays on Cloudflare. The upload ZIP contains connection settings,
-listing metadata, the skill, and the existing AppKittie icon.
+The plugin combines AppKittie research tools with two skills for setup and
+mobile app research. The MCP server runs on Cloudflare. The upload ZIP
+contains public connection settings, listing metadata, the skills and the
+AppKittie icon.
+
+## Maintain the published plugin
+
+Use the [release guide](RELEASING.md) for a first submission or an update.
+On a Mac, double-click **Prepare ChatGPT Release.command** in Finder to
+[build a package](RELEASING.md#build-the-zip). For a hosted tool change,
+[deploy and check the scan](RELEASING.md#update-hosted-tools).
 
 ## Build and verify
 
-From the MCP repository:
+Build and test from the root of `aso-mcp-skills`. The shortcut `npm run zip`
+uses the existing `npm run plugin:build` packager.
 
 ```bash
-npm run plugin:build
+npm run zip
 npm test
 ```
 
-The build writes `dist/appkittie-chatgpt-0.1.0.zip` and a SHA-256 checksum.
+The builder starts from the highest version in `appkittie/plugin.json`, the
+local build record and existing `dist/appkittie-chatgpt-<version>.zip` files.
+It reuses the same version for an identical package and advances one patch
+when the contents change. It can summarize the changed components or use
+public release notes you supply.
+
+```bash
+npm run zip -- --notes "Explain keyword difficulty in the selected storefront."
+```
+
+For an explicit override, add `--version` with `patch`, `minor`, `major` or a
+higher version such as `0.2.0` alongside `--notes`. Version selection is local.
+On a new machine, copy the latest release ZIP into `dist/` or specify a version
+above the one shown in the publisher portal. The optional `--output` flag
+creates an isolated export from source, independent of local release history.
+
+The build writes `dist/appkittie-chatgpt-<version>.zip` and a SHA-256 checksum.
+The ignored `dist/.appkittie-chatgpt-build.json` stores the last version,
+input hashes and public release notes so repeat builds can reuse them.
+The builder generates manifests in memory and leaves the working tree clean.
 It uses an explicit file allowlist, fixed ZIP timestamps, and no source code,
 environment files, credentials, or local marketplace configuration.
+List new skills and their required public files in `ASSETS` in
+`scripts/build_chatgpt_plugin.py` and update the package contents test.
+The launcher and packager work with Python 3.9+. Run the full repository test
+suite with Python 3.11+.
 
-Edit `appkittie/plugin.json`, `appkittie/mcp.json`, and the skill as source.
-The build regenerates `.codex-plugin/plugin.json` and `.mcp.json` compatibility
-files. The portable manifest carries the review scenarios and listing metadata.
-Never put client secrets or API keys in either MCP configuration.
+Edit `appkittie/plugin.json`, `appkittie/mcp.json` and the skills as source.
+The build generates the [OpenAI directory's Codex format](https://developers.openai.com/plugins/deploy/submission#codex-format)
+for the shared ChatGPT and Codex directory. The archive has a single manifest
+at `.codex-plugin/plugin.json` and a server definition at `.mcp.json`.
+Keep the OpenAI OAuth extension on the server entry. The root interface holds
+the public listing, while the OpenAI extension holds onboarding, review cases
+and release notes. Do not zip the source folder by hand.
 
-In the frontend repository, run:
+For OAuth changes, run these checks in the frontend repository.
 
 ```bash
 pnpm test:mcp-oauth
@@ -97,40 +132,24 @@ connections. Supported-country discovery remains public. Claude and ChatGPT toke
    `appkittie/plugin.json`. Verify a protected tool requires reconnection after
    revoking the connection in AppKittie settings.
 
-Deployment is a two-service change. Deploying the ZIP alone does not install
-the frontend OAuth routes or update the Cloudflare worker. The package is built
-locally; production deployment and a live ChatGPT sign-in test are still needed.
+Building the ZIP does not deploy the frontend or Cloudflare Worker. For a
+listing-only update, check the existing deployments and authentication before
+releasing.
 
 ## Upload and review
 
-Upload the ZIP through the OpenAI Platform Plugins dashboard under the verified
-AppKittie publishing identity. The MCP server is declared in the initial ZIP.
-Complete the connection and domain verification steps shown in the portal.
+Follow the [portal walkthrough](RELEASING.md#upload-the-package) and
+[release checklist](RELEASING.md#review-and-publish). The guide includes
+the OAuth fields, domain verification and Dokploy callback settings.
+The local validator checks package structure and configuration. OpenAI
+determines submission eligibility in the portal.
 
-For domain verification, set the worker's `OPENAI_APPS_CHALLENGE` variable to the
-exact challenge token shown by the portal. The worker serves it as plain text at
-`https://mcp.appkittie.com/.well-known/openai-apps-challenge`. This is a public
-verification value, not a credential. No token is included in the source package.
+If the portal manages the walkthrough URL through the ZIP, set
+`extensions.com.openai.review.demo_recording_url` in a private build and
+re-upload it. Keep private review materials out of Git and enter reviewer
+credentials only in the portal.
 
-Before submitting for public review:
-
-- Confirm the listing's privacy and terms URLs are accessible and accurately
-  describe the integration's data handling.
-- Provide a dedicated reviewer account with an eligible team, API credits, and
-  representative data. Arrange a reviewer login that meets the portal's current
-  requirements; the application's Google/email sign-in may need a supported
-  reviewer-access arrangement. Keep credentials outside the ZIP.
-- Run and record the supplied review scenarios against the deployed service.
-  Record a video demonstration and add its accessible URL as
-  `extensions.com.openai.review.demo_recording_url` in `appkittie/plugin.json`,
-  then rebuild. The sample scenarios are prepared, not recorded live results.
-- Resolve the portal's metadata, authentication, skill, and tool findings; submit
-  for review. Publish only after approval.
-
-The local ZIP validator checks package structure and configuration. OpenAI's
-portal is authoritative for submission acceptance and review eligibility.
-
-Official references: [package format](https://developers.openai.com/plugins/build/plugins),
+See OpenAI's [package format](https://developers.openai.com/plugins/build/plugins),
 [authentication](https://developers.openai.com/plugins/build/auth),
-[testing](https://developers.openai.com/plugins/deploy/connect-chatgpt), and
-[submission](https://developers.openai.com/plugins/deploy/submission).
+[testing](https://developers.openai.com/plugins/deploy/connect-chatgpt) and
+[submission](https://developers.openai.com/plugins/deploy/submission) guides.

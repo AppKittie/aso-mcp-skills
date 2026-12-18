@@ -2,5 +2,9 @@ node_modules/
 .wrangler/
 .dev.vars
 .DS_Store
-dist/
 __pycache__/
+
+# Ignore local releases, including ZIPs copied outside dist/.
+dist/
+*.zip
+*.zip.sha256
