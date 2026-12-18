@@ -40,7 +40,7 @@ PROMPTS = [
         "description": "Find apps with Google, Meta, TikTok, or Apple Search Ads and inspect available creatives.",
         "arguments": [
             {"name": "category_or_search", "description": "Category or search term", "required": True},
-            {"name": "ad_platform", "description": "Choose google, meta, tiktok, apple (app signal), or all (default).", "required": False},
+            {"name": "ad_platform", "description": "Choose google, meta, tiktok, apple (images and videos), or all (default).", "required": False},
         ],
     },
     {
@@ -86,7 +86,7 @@ def render_prompt(name, arguments):
             "1. If the target looks like an app ID, app slug, or store URL, use get_app_detail. Otherwise search_apps.\n"
             "2. Identify the top 5 competitors.\n"
             "3. Compare downloads, revenue, ratings, reviews, ad signals, positioning, and monetization.\n"
-            "4. For apps with ad signals, use search_ads and get_ad_detail.\n"
+            "4. Use list_apple_ad_assets for Apple Search Ads and search_ads and get_ad_detail for other networks.\n"
             "5. Use batch_keyword_difficulty for related keyword opportunities.\n"
             "6. Produce a comparison table and actionable gaps."
         )]
@@ -130,7 +130,7 @@ def render_prompt(name, arguments):
         if platform == "all":
             app_sources, creative_sources = ("all", "apple"), ("meta", "tiktok", "google")
         elif platform == "both":
-            # Preserve the original Meta and TikTok comparison and separate Apple signal.
+            # Preserve the original Meta and TikTok comparison and the separate Apple lookup.
             app_sources, creative_sources = ("meta", "tiktok", "apple"), ("meta", "tiktok")
         elif platform in app_filters:
             app_sources = (platform,)
@@ -149,9 +149,13 @@ def render_prompt(name, arguments):
             )
         if creative_sources:
             steps.append("Pass a returned ad_doc_id to get_ad_detail as adId to inspect the media and available copy.")
-            steps.append("Summarize the observed creative formats and messaging for the requested networks.")
-        else:
-            steps.append("Summarize Apple Search Ads presence and the estimated revenue of the matching apps.")
+        if "apple" in app_sources:
+            steps.append(
+                "Pass an app_slug from the Apple results to list_apple_ad_assets as appSlug with limit: 10. "
+                "Inspect unique image and video URLs in src, usage counts, countries, and placements. "
+                "Icon-only ads can have no media."
+            )
+        steps.append("Summarize the observed creative formats and messaging for the requested networks.")
         workflow = "\n".join(f"{i}. {step}" for i, step in enumerate(steps, 1))
         return [_user_message(f"Research ads for {target!r}.\n\n{workflow}")]
 

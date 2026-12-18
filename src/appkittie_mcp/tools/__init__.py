@@ -8,6 +8,7 @@ from . import get_developer_detail
 from . import get_keyword_difficulty
 from . import get_supported_countries
 from . import get_store_ranking_history
+from . import list_apple_ad_assets
 from . import list_creators
 from . import list_organic_content
 from . import list_store_rankings
@@ -29,6 +30,7 @@ TOOL_MODULES = [
     list_store_rankings,
     get_store_ranking_history,
     search_ads,
+    list_apple_ad_assets,
     get_ad_detail,
     list_creators,
     list_organic_content,

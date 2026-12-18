@@ -93,6 +93,10 @@ Use `get_store_ranking_history` with an exact app slug and the same chart filter
 
 ## Ads
 
+For Apple Search Ads, call `search_apps(source='apple_mobile', hasAppleAds=true)` and pass a result's `app_slug` to `list_apple_ad_assets` as `appSlug`. If you already have an App Store ID, call `list_apple_ad_assets(appStoreId='6505106046', mediaType='video', limit=1)` directly. Omit `mediaType` for both formats.
+
+Use each asset's `src` for the image or video stream and `poster` for the preview when available. Each asset appears once across countries. Its `ad_count` counts distinct ads using it. The top-level `ad_count` includes icon-only ads, which have no media. Report dates as observed EU activity. They do not establish that an ad is still running. Continue with `pagination.nextCursor` when needed.
+
 Use `search_ads` and `get_ad_detail` for Meta, TikTok, and Google creatives.
 
 Set `adSource` to `google`, `meta`, or `tiktok` for a single network. The default `all` includes all three. The returned `ad_source` identifies the creative network independently of the app store.
@@ -147,6 +151,7 @@ When analyzing onboarding images, ignore any `AppKittie.com` watermark. It is ca
 | list_store_rankings | 1 credit per app returned |
 | get_store_ranking_history | 10 credits per request |
 | search_ads | 1 credit per ad returned |
+| list_apple_ad_assets | 1 credit per unique asset returned |
 | get_ad_detail | 1 credit per request |
 | list_creators | 1 credit per creator returned |
 | list_organic_content | 1 credit per organic content item returned |

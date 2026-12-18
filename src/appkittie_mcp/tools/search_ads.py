@@ -16,6 +16,7 @@ TOOL = {
     "name": "search_ads",
     "description": (
         "Search and filter Meta, TikTok, and Google ad creatives for mobile apps across both stores. "
+        "Use list_apple_ad_assets for Apple Search Ads. "
         "Supports full-text search, filters, sorting, app-specific lookup, "
         "and cursor-based pagination. Returns a compact view (identity, "
         "status, key copy, app metrics) by default; set view='full' for "
@@ -34,7 +35,7 @@ TOOL = {
             "adSource": {
                 "type": "string",
                 "enum": AD_SOURCE_OPTIONS,
-                "description": "Select google, meta, or tiktok to search one creative network across app stores. The default all includes every network.",
+                "description": "Select google, meta, or tiktok to search one creative network across app stores. The default all includes these three networks.",
             },
             "mediaType": {
                 "type": "string",

@@ -49,6 +49,7 @@ App-scoped endpoints accept any identifier form: app slug, AppKittie app ID, num
 | `list_store_rankings` | `/api/v1/trending` | GET |
 | `get_store_ranking_history` | `/api/v1/trending/:appSlug/history` | GET |
 | `search_ads` | `/api/v1/ads` | GET |
+| `list_apple_ad_assets` | `/api/v1/apps/:appId/apple-ads` | GET |
 | `get_ad_detail` | `/api/v1/ads/:adId` | GET |
 | `list_creators` | `/api/v1/creators` | GET |
 | `list_organic_content` | `/api/v1/organic` | GET |
@@ -62,12 +63,12 @@ App-scoped endpoints accept any identifier form: app slug, AppKittie app ID, num
 
 | Skill | Primary Tools Used |
 |-------|-------------------|
-| `app-discovery` | `search_apps`, `get_app_detail` |
+| `app-discovery` | `search_apps`, `get_app_detail`, `list_apple_ad_assets` |
 | `keyword-research` | `batch_keyword_difficulty`, `get_keyword_difficulty`, `search_apps` |
 | `metadata-optimization` | `batch_keyword_difficulty`, `get_keyword_difficulty` |
-| `competitor-analysis` | `search_apps`, `get_app_detail`, `search_ads`, `get_ad_detail`, `batch_keyword_difficulty` |
+| `competitor-analysis` | `search_apps`, `get_app_detail`, `search_ads`, `list_apple_ad_assets`, `get_ad_detail`, `batch_keyword_difficulty` |
 | `growth-analysis` | `search_apps`, `get_app_detail`, `search_ads` |
-| `ad-intelligence` | `search_apps`, `search_ads`, `get_ad_detail`, `get_app_detail` |
+| `ad-intelligence` | `search_apps`, `search_ads`, `list_apple_ad_assets`, `get_ad_detail`, `get_app_detail` |
 | `creator-discovery` | `list_creators`, `list_organic_content`, `search_apps` |
 | `revenue-analysis` | `search_apps`, `get_app_detail` |
 | `review-analysis` | `get_app_reviews`, `get_app_detail`, `search_apps` |
@@ -92,7 +93,7 @@ App list/detail responses also include optional nullable `tiktok_ads_total_count
 
 `get_app_detail` also returns optional nullable `meta_ads_transparency` and `tiktok_ads_transparency`. Both contain `countries`, `countries_by_code`, and `summary`, with lifetime reach/spend and demographic breakdowns. `summary.periods` and each country's optional `periods` contain `last_7d`, `last_30d`, and `last_90d` estimates (`reach`, `spend_usd`, and demographic breakdowns). TikTok's `reach` fields count impressions. Missing fields mean unavailable data, not zero spend. Transparency objects are not included in `search_apps` results.
 
-Ad creatives are fetched separately with `search_ads` and `get_ad_detail`.
+Fetch Apple Search Ads images and videos with `list_apple_ad_assets`. Use `search_ads` and `get_ad_detail` for Google, Meta, and TikTok creatives.
 
 Each creative identifies its network in `ad_source` (`meta`, `tiktok`, or `google`), independently of the app store.
 
@@ -164,7 +165,7 @@ All ad list fields plus deeper delivery/transparency fields such as `transparenc
 | `hasTikTokAds` | boolean | True: `tiktok_ads_total_count > 0` in either store. False: zero, missing, or null. Omit for no restriction. |
 | `hasGoogleAds` | boolean | True: `google_ads_total_count > 0` in either store. False: zero, missing, or null count. Omit for no restriction. |
 | `adsSource` | enum | `meta`: Apple apps with `meta_ads_total_count > 0`; `tiktok`: either store with `tiktok_ads_total_count > 0`; `google`: either store with `google_ads_total_count > 0`; `all`: any network. Omit to include apps without ads. Other filters are AND-combined. |
-| `hasAppleAds` | boolean | Running Apple Search Ads |
+| `hasAppleAds` | boolean | Recorded Apple Search Ads. Fetch images and videos with `list_apple_ad_assets`. |
 | `hasEmails` | boolean | Has contact emails |
 | `isRemoved` | boolean | True: only apps the store no longer lists (`date_removed_timestamp` set). False: only apps still listed. Omit for both. |
 | `removedAfter` / `removedBefore` | integer | Removal date range (Unix seconds). Matches removed apps only. |

@@ -50,7 +50,7 @@ For each competitor, use `get_app_detail` to collect:
 | Downloads & revenue | Market share estimate |
 | Historical data | Growth trajectory |
 | Ad signals | Use `search_apps` to check Google, Meta, TikTok, or Apple Search Ads presence |
-| Ad creatives | Use `search_ads(appSlug)` and `get_ad_detail(adId)` for creative strategy |
+| Ad creatives | Use `list_apple_ad_assets(appSlug)` for Apple Search Ads and `search_ads(appSlug)` and `get_ad_detail(adId)` for other networks |
 | In-app purchases | Monetization model |
 | Creators | Influencer partnerships |
 
