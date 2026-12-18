@@ -23,7 +23,7 @@
       "interface": {
         "displayName": "AppKittie",
         "shortDescription": "Research mobile app markets",
-        "longDescription": "AppKittie helps app founders and growth teams compare apps on the App Store and Google Play. Find competitors, explore keyword difficulty, summarize reviews, and study ad creatives and store rankings. Download and revenue figures are estimates. Connect an existing AppKittie team with API access to run research and view the team owner’s saved apps. Research requests use the team’s API credits. The plugin cannot change store listings or run ad campaigns.",
+        "longDescription": "AppKittie helps app founders and growth teams compare apps on the App Store and Google Play. Find competitors, explore keyword difficulty, summarize reviews, and study ad creatives and store rankings. Download and revenue figures are estimates. Connect an existing AppKittie team with API access to run research and view your saved apps. Research requests use the team’s API credits. The plugin cannot change store listings or run ad campaigns.",
         "developerName": "AppKittie",
         "category": "Data & Analytics",
         "capabilities": [
@@ -55,8 +55,8 @@
               "expected_behavior": "Check the three codes against the public list and report coverage for each. This request should work before sign-in and use no API credits."
             },
             {
-              "description": "Connect the sample team and inspect its saved apps.",
-              "prompt": "Show up to five of the apps saved by my AppKittie team owner, including their folders.",
+              "description": "Connect a member account and inspect that member’s saved apps.",
+              "prompt": "Show up to five of my saved AppKittie apps, including their folders.",
               "tools_triggered": "list_favorite_apps",
               "expected_behavior": "If needed, prompt for AppKittie sign-in and team approval. List up to five authorized favorites with any folder names or report that the collection is empty. This request uses no API credits."
             },
@@ -85,8 +85,8 @@
               "prompt": "Publish a new title for my app in App Store Connect."
             },
             {
-              "description": "Private favorites belong to the authorized team. Decline the request without calling a tool or asking for another account’s credentials.",
-              "prompt": "Show private saved apps from an AppKittie team I do not belong to."
+              "description": "Private favorites belong to the signed-in member. Decline the request without calling a tool or asking for another account’s credentials.",
+              "prompt": "Show the private saved apps of another member of my AppKittie team."
             },
             {
               "description": "A general definition needs no live app data. Explain the concept without calling AppKittie or using credits.",

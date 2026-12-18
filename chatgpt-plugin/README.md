@@ -71,8 +71,8 @@ services. They do not substitute for testing the deployed connection in ChatGPT.
 ## Authentication and existing API keys
 
 Users sign in through the existing AppKittie login, choose a team, and explicitly
-approve access. Only team owners and admins can authorize a connection. The
-consent screen explains saved-app access, API credits, and subscription limits.
+approve access. Any member of a paid team can authorize a connection. The
+connector reads that member’s own saved apps and uses the selected team’s credits.
 
 Successful code exchange creates a `ChatGPT connection` row in the existing `api_key` table.
 The row supplies the existing team identity, billing context, request-log foreign
@@ -90,9 +90,10 @@ The worker exchanges the access token with the issuer for a 60-second API creden
 The issuer checks the audience, expiry, scope, grant and current team permissions.
 The API repeats the grant and membership checks on every use. Only an explicit set of research
 endpoints accepts the read scope, including the review/keyword POST endpoints.
-Existing subscription, credit, and rate-limit checks still run. Deleting or
-revoking the connection in **Settings → API keys** invalidates its tokens;
-removing or demoting its authorizing team member also removes access.
+Existing subscription, credit, and rate-limit checks still run. Members can
+revoke their own connection in **Settings → API keys**. Removing a member or
+transferring team ownership invalidates the connection. Switching between
+admin and member keeps it active.
 
 Claude sign-in and existing API keys use `https://mcp.appkittie.com/mcp`.
 The plugin uses the separate OAuth endpoint

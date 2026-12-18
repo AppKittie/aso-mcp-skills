@@ -7,8 +7,8 @@ from ..rpc import tool_result
 TOOL = {
     "name": "list_favorite_apps",
     "description": (
-        "List the API team's owner's saved app favorites, including slugs, folders, "
-        "and save dates. Shares favorites with the owner's dashboard. Costs no credits. "
+        "List saved apps, including slugs, folders and save dates. OAuth reads the "
+        "signed-in user's favorites. Direct API keys read the team owner's favorites. Costs no credits. "
         "Use get_app_detail with a returned slug for app metadata."
     ),
     "inputSchema": {

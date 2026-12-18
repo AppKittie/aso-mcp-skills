@@ -11,11 +11,11 @@ Help the user verify their connection without using research credits.
    a few supported storefronts from the result. Explain that this checks
    server availability only.
 2. To verify account access, offer to list up to five apps saved by the
-   connected team's owner. Explain that this displays private saved apps
+   signed-in member. Explain that this displays private saved apps
    and folder names in the conversation. Wait for the user to agree unless
    they already requested their saved apps.
 3. Call `list_favorite_apps` with `limit: 5`. If prompted to connect, use
-   the host's account linking flow. An owner or admin signs in on AppKittie,
+   the host's account linking flow. A team member signs in on AppKittie,
    selects an eligible team and approves access. Never ask for a password,
    API key, authorization link or token in the chat.
 4. Report whether the request succeeded. An empty list confirms access.
