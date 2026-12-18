@@ -44,9 +44,8 @@ error, explain the limit and stop. Do not retry chargeable requests automaticall
 - Use `get_app_reviews` to analyze store reviews. Set `maxReviews` to the
   requested sample size, or ten by default.
 - Use `search_onboarding_screens` for onboarding design research.
-- Use `list_favorite_apps` for the connected team's owner's saved apps and
-  folders. Do not describe them as the individual connecting user's collection
-  unless that user is the team owner.
+- Use `list_favorite_apps` for the signed-in member's saved apps and folders.
+  Other team members' favorites are private.
 - Use `get_supported_countries` for the public list of storefront codes.
 
 Start with a small result set, typically five apps or ten reviews, unless the

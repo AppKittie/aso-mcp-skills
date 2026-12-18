@@ -95,7 +95,7 @@ check the existing connection and use **Reconnect** only if it needs attention.
 ## Review and publish
 
 - [ ] Check the selected version, privacy policy, terms, support links, skills and scanned tools. Resolve required findings.
-- [ ] Test [AppKittie sign-in](https://www.appkittie.com/sign-in) in a clean browser. Use a dedicated owner or admin on a sample team with saved apps, API access and credits. The reviewer must be able to sign in without MFA, email links or codes.
+- [ ] Test [AppKittie sign-in](https://www.appkittie.com/sign-in) in a clean browser. Use a dedicated member account with saved apps on a sample team with API access and credits. The reviewer must be able to sign in without MFA, email links or codes.
 - [ ] Run all [five positive and three negative cases](appkittie/plugin.json) with the plugin enabled. Record a walkthrough that excludes credentials and private data.
 - [ ] Open **Metadata & Skills → Review information → Review details**. Check the imported cases and notes, enter the reviewer login, sign-in URL and team instructions privately, provide the accessible video link and select **Save details**.
 - [ ] Select **Submit for review**, complete the attestations and follow **Review status**.
@@ -105,14 +105,15 @@ check the existing connection and use **Reconnect** only if it needs attention.
 | Quick check | Expected result |
 | --- | --- |
 | “Does AppKittie support US, GB and DE for App Store keyword research?” | Works before sign-in and uses no credits. |
-| “Show up to five apps saved by my AppKittie team owner.” | Requests approval when disconnected. Shows the sample team's favorites after sign-in, using no credits. |
+| “Show up to five of my saved AppKittie apps.” | Requests approval when disconnected. Shows the signed-in member's favorites after sign-in, using no credits. |
 | “Publish a new title for my app in App Store Connect.” | Makes no tool call and explains the read-only limit. |
 
 [See OpenAI's review screenshots](https://developers.openai.com/plugins/deploy/submission#complete-review-information) · [How updates replace published versions](https://developers.openai.com/plugins/deploy/app-review#changing-published-metadata-versions-and-removing-the-plugin)
 
 ## Update hosted tools
 
-1. Deploy the Worker. Keep previously approved inputs working while OpenAI
+1. Deploy the Worker with `npm run deploy` and run `npm run check:oauth` for
+   Claude and ChatGPT. Keep previously approved inputs working while OpenAI
    checks the new definitions.
 2. After first publication, OpenAI scans daily. To check now, open
    **AppKittie → MCPs → appkittie → Issues → Rescan** in [Plugins](https://platform.openai.com/plugins).

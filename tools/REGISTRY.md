@@ -18,7 +18,7 @@ Tools and integrations that AppKittie skills can use for real-time App Store dat
 | Endpoint | Method | Purpose | Cost |
 |----------|--------|---------|------|
 | `/api/v1/apps` | GET | Search and filter apps | 1 credit/hit |
-| `/api/v1/favorites/apps` | GET | List the team owner's saved app favorites | Free |
+| `/api/v1/favorites/apps` | GET | List saved apps for the signed-in user (OAuth) or team owner (direct key) | Free |
 | `/api/v1/apps/:appId` | GET | Get app detail | 1 credit |
 | `/api/v1/apps/:appId/historicals` | GET | Historical metric time series | 1 credit |
 | `/api/v1/apps/:appId/countries` | GET | Estimated split of users by country | 1 credit (free if no data) |

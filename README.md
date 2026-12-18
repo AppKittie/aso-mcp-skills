@@ -50,7 +50,7 @@ cp -r mcp/skills/* .cursor/skills/   # or .claude/skills/, .agents/skills/, .cod
 
 ### ChatGPT
 
-Use `https://mcp.appkittie.com/chatgpt/mcp` with OAuth in a workspace that allows custom apps. If prompted for a client ID, use `appkittie-chatgpt` and leave the secret blank. Ask ChatGPT to list your saved apps. Sign in to AppKittie, choose a paid team where you’re an owner or admin, and approve access.
+Use `https://mcp.appkittie.com/chatgpt/mcp` with OAuth in a workspace that allows custom apps. If prompted for a client ID, use `appkittie-chatgpt` and leave the secret blank. Ask ChatGPT to list your saved apps. Sign in to AppKittie, choose a paid team you belong to, and approve access.
 
 **Maintainers** · Run `npm run zip` from the repository root. It picks the version automatically, writes the ZIP and checksum to Git-ignored `dist/` and leaves tracked files untouched. See the [release guide](chatgpt-plugin/RELEASING.md#build-the-zip) or [deployment and OAuth setup](chatgpt-plugin/README.md#deploy-and-connect).
 
@@ -58,7 +58,7 @@ Use `https://mcp.appkittie.com/chatgpt/mcp` with OAuth in a workspace that allow
 
 1. Open **Connectors** in Claude and add a custom web connector named **AppKittie**.
 2. Enter `https://mcp.appkittie.com/mcp`. Choose **OAuth**, then **Claude’s OAuth client (CIMD)** or **Automatic registration (DCR)**.
-3. Sign in to AppKittie as an owner or admin of a paid team. Select the team and choose **Allow access**.
+3. Sign in to AppKittie with your account on a paid team. Select the team and choose **Allow access**.
 4. Ask Claude to list your saved apps. This checks account access without spending credits.
 
 If Claude asks for your own OAuth client, enter `appkittie-claude` and leave **Client secret** blank. The registered callback is exactly `https://claude.ai/api/mcp/auth_callback`. Never enter your API key as an OAuth secret.
@@ -69,7 +69,9 @@ If Claude keeps using the old login settings, remove and add your personal conne
 
 Research uses the selected team’s credits. You can revoke the connection under [Settings → API Keys](https://www.appkittie.com/settings/api-keys). Choose the team and click **Revoke** under **MCP connections**. Reconnect after 30 days.
 
-Maintainers can run `node scripts/check-mcp-oauth.mjs` after deployment to check discovery, the Worker-to-issuer connection and all three Claude sign-in paths. Run it again with `--chatgpt` to check ChatGPT with its stable callback. Both checks stop before login and require no account.
+Maintainers should set `MCP_OAUTH_WORKER_SECRET` with `npx wrangler secret put MCP_OAUTH_WORKER_SECRET` using the value configured on the frontend. Wrangler can remove plain-text dashboard variables on deploy. Check that `npx wrangler secret list` shows the binding as `secret_text`.
+
+Run `npm run check:oauth` after deployment to check discovery, the Worker-to-issuer connection and all three sign-in paths for Claude and ChatGPT. Both checks stop before login and require no account.
 
 If sign-in succeeds but the connector returns HTTP 503, open the Worker's [Observability logs](https://developers.cloudflare.com/workers/observability/logs/workers-logs/) and filter for `mcp_oauth_exchange_failed`. For `missing_worker_secret`, check the production secret binding. For `worker_auth_rejected` (403), check that the Worker and frontend have the same `MCP_OAUTH_WORKER_SECRET` and that the issuer accepts the Worker's requests. Redeploy after editing runtime settings. Keep secrets and tokens out of support messages.
 
@@ -155,7 +157,7 @@ The worker on **Cloudflare** forwards requests to AppKittie. **Claude Code** use
 | Tool | Purpose | Credits |
 |------|---------|---------|
 | `search_apps` | Filter App Store and Google Play apps (30+ parameters) | 1 × rows returned |
-| `list_favorite_apps` | List the API team's owner's saved apps and folders | Free |
+| `list_favorite_apps` | List your saved apps and folders with OAuth, or the team owner's with a direct API key | Free |
 | `get_app_detail` | Metadata, revenue, IAPs, contacts, growth summaries | 1 / call |
 | `get_app_historicals` | Raw historical metric series for one app | 1 / call |
 | `get_app_countries` | Estimated split of one app's users by country | 1 / call, free if no data |

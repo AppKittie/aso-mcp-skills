@@ -5,12 +5,13 @@
   "scripts": {
     "dev": "wrangler dev",
     "deploy": "wrangler deploy",
+    "check:oauth": "node scripts/check-mcp-oauth.mjs && node scripts/check-mcp-oauth.mjs --chatgpt",
     "tail": "wrangler tail",
     "plugin:build": "python3 scripts/build_chatgpt_plugin.py",
     "zip": "npm run --silent plugin:build --",
     "test": "PYTHONPATH=src python3 -m unittest discover -s tests"
   },
   "devDependencies": {
-    "wrangler": "^4"
+    "wrangler": "^4.152.0"
   }
 }

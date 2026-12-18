@@ -72,9 +72,9 @@ Search costs 1 credit per developer returned; detail costs 1 credit per request.
 
 ## Favorites
 
-Use `list_favorite_apps` to fetch the API team's owner's saved apps from the separate
-favorites endpoint. Pass `folder` to select a folder; an empty string selects unfiled
-favorites. Follow `pagination.nextCursor` for more saved records.
+Use `list_favorite_apps` to fetch saved apps. OAuth reads the signed-in user's favorites.
+Direct API keys read the team owner's favorites. Pass `folder` to select a folder.
+An empty string selects unfiled favorites. Follow `pagination.nextCursor` for more saved records.
 Use `get_app_detail` with a returned slug for app metadata (normal detail pricing applies).
 Favorites access is read-only and listing costs no credits. Manage saved apps and folders
 in the dashboard. `search_apps` searches the general app catalog.
