@@ -4,7 +4,7 @@
 
 ![AppKittie — Mobile App Intelligence branding](appkittie_promo.jpeg)
 
-Turn **Cursor**, **Claude Code**, **Manus**, or any Agent Skills–compatible assistant into a research partner for the App Store and Google Play: discovery, ASO, competitors, growth, revenue, and ads—backed by live data from the [AppKittie API](https://appkittie.com) (**2M+ mobile apps**, estimates, growth windows, and ad signals).
+Turn **Cursor**, **Claude Code**, **Manus**, or any Agent Skills–compatible assistant into a research partner for the App Store and Google Play: discovery, ASO, competitors, growth, revenue, and ads—backed by live data from the [AppKittie API](https://appkittie.com) (**5.5M+ mobile apps**, estimates, growth windows, and ad signals).
 
 ---
 
