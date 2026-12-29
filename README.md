@@ -162,6 +162,7 @@ The worker on **Cloudflare** forwards requests to AppKittie. **Claude Code** use
 | `search_developers` | Discover developers by portfolio revenue, downloads, size, stores, categories, and websites | 1 × rows returned |
 | `get_developer_detail` | Cross-store portfolio summary and up to 1,000 compact app rows | 1 / call |
 | `list_store_rankings` | Current store chart by collection, country, and category | 1 × rows returned |
+| `list_rising_apps` | New apps rising fastest in a country, with estimated MRR, downloads, and growth | 1 × rows returned |
 | `get_store_ranking_history` | Daily chart positions for one app and chart | 10 / call |
 | `search_ads` | Search Google, Meta, and TikTok creatives by app and media type. Use `view='full'` for media URLs. | 1 × rows returned |
 | `list_apple_ad_assets` | Fetch unique Apple Search Ads images and videos for one iOS app, with media URLs, usage counts, and countries | 1 × assets returned |

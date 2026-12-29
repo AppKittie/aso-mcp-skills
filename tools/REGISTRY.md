@@ -48,6 +48,7 @@ App-scoped endpoints accept any identifier form: app slug, AppKittie app ID, num
 | `get_developer_detail` | `/api/v1/developers/:name` | GET |
 | `list_store_rankings` | `/api/v1/trending` | GET |
 | `get_store_ranking_history` | `/api/v1/trending/:appSlug/history` | GET |
+| `list_rising_apps` | `/api/v1/rising` | GET |
 | `search_ads` | `/api/v1/ads` | GET |
 | `list_apple_ad_assets` | `/api/v1/apps/:appId/apple-ads` | GET |
 | `get_ad_detail` | `/api/v1/ads/:adId` | GET |
@@ -67,7 +68,7 @@ App-scoped endpoints accept any identifier form: app slug, AppKittie app ID, num
 | `keyword-research` | `batch_keyword_difficulty`, `get_keyword_difficulty`, `search_apps` |
 | `metadata-optimization` | `batch_keyword_difficulty`, `get_keyword_difficulty` |
 | `competitor-analysis` | `search_apps`, `get_app_detail`, `search_ads`, `list_apple_ad_assets`, `get_ad_detail`, `batch_keyword_difficulty` |
-| `growth-analysis` | `search_apps`, `get_app_detail`, `search_ads` |
+| `growth-analysis` | `list_rising_apps`, `search_apps`, `get_app_detail`, `search_ads` |
 | `ad-intelligence` | `search_apps`, `search_ads`, `list_apple_ad_assets`, `get_ad_detail`, `get_app_detail` |
 | `creator-discovery` | `list_creators`, `list_organic_content`, `search_apps` |
 | `revenue-analysis` | `search_apps`, `get_app_detail` |

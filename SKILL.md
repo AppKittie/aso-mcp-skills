@@ -35,6 +35,7 @@ Prefer live AppKittie data. Use the MCP tools if the client exposes them:
 - `get_app_historicals`
 - `get_app_countries`
 - `list_store_rankings`
+- `list_rising_apps`
 - `get_store_ranking_history`
 - `search_ads`
 - `list_apple_ad_assets`
