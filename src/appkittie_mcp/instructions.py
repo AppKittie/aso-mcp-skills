@@ -91,6 +91,10 @@ Use `get_app_countries` for the estimated split of an app's users by country. Ea
 Use `list_store_rankings` to browse the current Top Free, Top Paid, or Top Grossing chart for a store, country, and category.
 Use `get_store_ranking_history` with an exact app slug and the same chart filters to inspect daily positions. Positive position changes mean the app improved toward rank 1.
 
+## Rising Apps
+
+Use `list_rising_apps` for new apps taking off in one country. Results come highest estimated monthly revenue first, with `growth` as a percentage over `period` (null when there was nothing to grow from). `revenue` and `downloads` are the app's totals, not that country's share. Games are included; pass `excludedCategories=["Games"]` to leave them out. Big global launches appear in many countries, so add `countries` to keep apps in the local language.
+
 ## Ads
 
 For Apple Search Ads, call `search_apps(source='apple_mobile', hasAppleAds=true)` and pass a result's `app_slug` to `list_apple_ad_assets` as `appSlug`. If you already have an App Store ID, call `list_apple_ad_assets(appStoreId='6505106046', mediaType='video', limit=1)` directly. Omit `mediaType` for both formats.
@@ -149,6 +153,7 @@ When analyzing onboarding images, ignore any `AppKittie.com` watermark. It is ca
 | search_developers | 1 credit per developer returned |
 | get_developer_detail | 1 credit per request |
 | list_store_rankings | 1 credit per app returned |
+| list_rising_apps | 1 credit per app returned |
 | get_store_ranking_history | 10 credits per request |
 | search_ads | 1 credit per ad returned |
 | list_apple_ad_assets | 1 credit per unique asset returned |

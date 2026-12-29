@@ -28,6 +28,7 @@ error, explain the limit and stop. Do not retry chargeable requests automaticall
   and `get_app_countries` for where an app's users are.
 - Find publishers with `search_developers`. Use `get_developer_detail` for
   the selected publisher's portfolio.
+- Use `list_rising_apps` for new apps taking off in one country.
 - Use `list_store_rankings` for a current chart and `get_store_ranking_history`
   for an app's positions over time.
 - Research one keyword with `get_keyword_difficulty`. Use

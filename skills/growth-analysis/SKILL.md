@@ -49,6 +49,14 @@ Downloads and revenue growth are always 30-day; `growthPeriod` only applies to r
 3. Identify apps with strong review growth despite recent release dates
 ```
 
+### Rising in a Country
+
+```
+1. list_rising_apps(country: "KR", period: "90d", launchWindow: "1y", excludedCategories: ["Games"], limit: 20)
+2. Repeat with countries: ["KR"] to keep apps in the local language
+3. get_app_detail on the most relevant apps
+```
+
 ### Growth Deep Dive (Single App)
 
 ```

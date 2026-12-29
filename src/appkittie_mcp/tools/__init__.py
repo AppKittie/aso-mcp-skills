@@ -11,6 +11,7 @@ from . import get_store_ranking_history
 from . import list_apple_ad_assets
 from . import list_creators
 from . import list_organic_content
+from . import list_rising_apps
 from . import list_store_rankings
 from . import search_ads
 from . import search_apps
@@ -29,6 +30,7 @@ TOOL_MODULES = [
     get_developer_detail,
     list_store_rankings,
     get_store_ranking_history,
+    list_rising_apps,
     search_ads,
     list_apple_ad_assets,
     get_ad_detail,
